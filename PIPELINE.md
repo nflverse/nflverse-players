@@ -116,8 +116,10 @@ one-to-one, and they abort if they change or remove more than 5% of the
 previous matches. Their IDs are checked as part of the full dataset.
 
 To release a large change on purpose (e.g. after fixing the matching logic),
-start the workflow manually with a higher `max_change_share`. To match PFR
-and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
+start the workflow manually with a higher `max_change_share` (locally: the
+environment variable `PLAYERS_MAX_CHANGE_SHARE`). To match PFR and ESPN IDs
+from scratch instead of reconciling, use `id_rebuild` (locally:
+`players_pfr_release(mode = "rebuild")`, the same for ESPN).
 
 ## Testing changes before they are merged
 
