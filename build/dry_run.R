@@ -16,11 +16,14 @@
 #
 # Run locally with
 #   Rscript build/dry_run.R
-# or from an R session with devtools::load_all() and source("build/dry_run.R")
+# or from an R session with pkgload::load_all() and source("build/dry_run.R")
 
 if (!"nflverse.players" %in% loadedNamespaces()) {
-  if (file.exists("DESCRIPTION")) {
-    devtools::load_all(quiet = TRUE)
+  # CI installs the package; devtools/pkgload is only needed locally
+  if (
+    file.exists("DESCRIPTION") && requireNamespace("pkgload", quietly = TRUE)
+  ) {
+    pkgload::load_all(quiet = TRUE)
   } else {
     library(nflverse.players)
   }
