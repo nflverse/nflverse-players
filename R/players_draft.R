@@ -162,6 +162,7 @@ players_draft_release <- function(overwrite = !interactive()){
 }
 
 .draft_query <- function(year) {
+  .check_private_package("nflapi")
   df <- nflapi::nflapi_draft_report(year = year)
   df |>
     dplyr::mutate(

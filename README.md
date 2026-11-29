@@ -30,6 +30,7 @@ The main functions of this package are
 - `players_pfr_release()`  : create and release pfr player IDs (joinable through gsis_id)
 - `players_espn_release()` : create and release espn player IDs (joinable through gsis_id)
 - `players_ngs_release()`  : release NGS player data (adding nfl_id)
+- `players_check()`        : data checks that gate every release (duplicated and invalid IDs, dropped players, large changes, manual overwrites)
 - `players_validate()`     : dataset check that searches for duplicated IDs (incl. esb_id and smart_id)
 - `players_download()`     : download components from the `players_components` release tag of this repo
 - `players_dry_run()`      : run any of the above without uploading anything
@@ -71,6 +72,30 @@ source("build/dry_run.R")
 or wrap any code in `players_dry_run()`. The workflow "Dry Run Players Data"
 does the same on GitHub (on pull requests that touch R code or the manual
 overwrite file, and on demand) and uploads the reports as artifact.
+
+## Data Checks
+
+Data checks are not part of the package tests. Tests only test code, run
+offline, and don't depend on released data. The checks live in
+`players_check()` and run in three places:
+
+| Where | When | Secrets | What |
+|---|---|---|---|
+| Release gate | every release (nightly) | yes | Basis, PFR, ESPN, and the full dataset are checked before upload. Nothing is uploaded if a check fails. |
+| "Check Players Data" workflow | every pull request, incl. forks | no | Builds the full dataset from the released components with the code and manual overwrite file of the pull request. Reports the checks and every ID that the changes of the manual overwrite file change. |
+| "Dry Run Players Data" workflow | pull requests from branches of this repo, on demand | yes | Runs the complete pipeline incl. PFR and ESPN matching and the release gate. For pull requests from forks, a maintainer starts it with the pull request number **after reviewing the code** (it runs with the repo secrets). |
+
+Problems that a change introduces are errors. Problems that already exist in
+the released data are warnings, so a pull request is never blocked by problems
+it didn't create. Releases also abort if they drop more than 5% of the players
+or change/remove more than 5% of an ID type. Set the environment variable
+`PLAYERS_MAX_CHANGE_SHARE` (or the workflow input `max_change_share`) to
+release larger changes on purpose.
+
+The packages nflapi and nflverse.espn are private. They are only suggested,
+so the package can be installed and checked without access to them (e.g. in
+pull requests from forks). Only the functions that query new raw data need
+them.
 
 Since the workflows can't be perfect, there will always be mismatches or missing 
 IDs. The package provides a solution for this problem. The ultimate source of truth 

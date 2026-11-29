@@ -22,14 +22,20 @@ test_that("players_validate() passes clean data", {
   expect_no_duplicated_ids(new_basis())
 })
 
-test_that(".dry_run_dir() reads options and environment variables", {
+test_that(".dry_run_dir() is off by default", {
   withr::local_options(nflverse.players.dry_run = NULL)
   withr::local_envvar(NFLVERSE_PLAYERS_DRY_RUN = "")
   expect_null(.dry_run_dir())
+})
 
+test_that(".dry_run_dir() uses the default directory if the env var is true", {
+  withr::local_options(nflverse.players.dry_run = NULL)
   withr::local_envvar(NFLVERSE_PLAYERS_DRY_RUN = "true")
   expect_equal(.dry_run_dir(), file.path("build", "dry_run"))
+})
 
+test_that(".dry_run_dir() prefers the option over the env var", {
+  withr::local_envvar(NFLVERSE_PLAYERS_DRY_RUN = "true")
   withr::local_options(nflverse.players.dry_run = "some/dir")
   expect_equal(.dry_run_dir(), "some/dir")
 
@@ -72,21 +78,23 @@ test_that("dry run never uploads and players_download() reads local files", {
 })
 
 test_that("dry run covers every upload in the package", {
-  # Every upload has to go through .players_save() or .players_upload().
-  # This test fails if somebody calls nflversedata directly.
-  r_files <- list.files(
-    test_path("..", "..", "R"),
-    pattern = "\\.R$",
-    full.names = TRUE
+  # Every upload has to go through .players_save() or .players_upload(). This
+  # test fails if any other function calls nflversedata directly.
+  ns <- asNamespace("nflverse.players")
+  funs <- Filter(\(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  uploads_in <- Filter(
+    \(f) {
+      any(grepl(
+        "nflversedata::nflverse_(save|upload)",
+        deparse(body(ns[[f]]))
+      ))
+    },
+    funs
   )
-  skip_if(length(r_files) == 0, "Package sources not available")
-  calls <- unlist(lapply(r_files, function(f) {
-    hits <- grep(
-      "nflversedata::nflverse_(save|upload)",
-      readLines(f),
-      value = TRUE
-    )
-    rep(basename(f), length(hits))
-  }))
-  expect_equal(calls, c("players_utils.R", "players_utils.R"))
+  expect_setequal(uploads_in, c(".players_save", ".players_upload"))
+})
+
+test_that(".check_private_package() explains missing private packages", {
+  expect_no_error(.check_private_package("rlang"))
+  expect_snapshot(error = TRUE, .check_private_package("notapackage"))
 })

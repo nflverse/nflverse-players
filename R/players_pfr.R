@@ -69,7 +69,13 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
 
   fresh <- .pfr_match(players_basis, pfr_basis)
 
-  previous <- .previous_mapping("pfr", "pfr_id", "pfr_match_method", players_basis)
+  previous <- .previous_mapping(
+    "pfr",
+    "pfr_id",
+    "pfr_match_method",
+    players_basis,
+    required = mode == "reconcile"
+  )
   .check_source_coverage(previous$id, pfr_basis$pfr_id, "PFR")
   previous$drop_reason <- .pfr_check_previous(previous, players_basis, pfr_basis)
 
@@ -81,6 +87,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   )
   .reconcile_report_summary(reconciled$report, "PFR")
   .save_reconcile_report(reconciled$report, "pfr")
+  .check_reconcile_changes(reconciled$report, "PFR")
 
   # THE MAPPING REALLY ONLY LISTS GSIS ID AND PFR ID (AND HOW THEY WERE MATCHED)
   pfr_mapping <- reconciled$mapping |>

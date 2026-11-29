@@ -1,19 +1,25 @@
 test_that(".pfr_plausible() rejects namesakes from another era", {
+  cases <- tibble::tribble(
+    ~case                      , ~rookie , ~last , ~pfr_rookie , ~pfr_last , ~active , ~expected ,
+    "reilly_2009_vs_1964"      , 2009L   , 2010L , 1964L       , 1969L     , 0L      , FALSE     ,
+    "smith_roster_2023_pfr_24" , 2023L   , 2025L , 2024L       , NA        , 1L      , TRUE      ,
+    "career_before_1974"       , 1974L   , 1976L , 1968L       , 1976L     , 0L      , TRUE      ,
+    "unknown_pfr_seasons"      , 2010L   , 2012L , NA          , NA        , 0L      , TRUE      ,
+    "unknown_but_active"       , 1980L   , 1980L , NA          , NA        , 1L      , FALSE     ,
+    "smith_2002_vs_active"     , 2002L   , 2002L , 2024L       , NA        , 1L      , FALSE
+  )
   plausible <- .pfr_plausible(
-    rookie_season = c(2009L, 2023L, 1974L, 2010L, 1980L, 2002L),
-    last_season = c(2010L, 2025L, 1976L, 2012L, 1980L, 2002L),
-    pfr_rookie_season = c(1964L, 2024L, 1968L, NA, NA, 2024L),
-    pfr_latest_season = c(1969L, NA, 1976L, NA, NA, NA),
-    pfr_is_active = c(0L, 1L, 0L, 0L, 1L, 1L),
+    rookie_season = cases$rookie,
+    last_season = cases$last,
+    pfr_rookie_season = cases$pfr_rookie,
+    pfr_latest_season = cases$pfr_last,
+    pfr_is_active = cases$active,
     current_season = 2026L
   )
-  # Mike Reilly 2009 vs Mike Reilly 1964-69
-  # Chris Smith rookie roster 2023, first PFR season 2024
-  # career that started before the first roster in 1974
-  # unknown PFR seasons
-  # unknown PFR seasons but PFR says active while basis player is long gone
-  # Chris Smith 2002 vs active Chris Smith since 2024
-  expect_equal(plausible, c(FALSE, TRUE, TRUE, TRUE, FALSE, FALSE))
+  expect_equal(
+    rlang::set_names(plausible, cases$case),
+    rlang::set_names(cases$expected, cases$case)
+  )
 })
 
 test_that(".pfr_plausible() treats unknown basis seasons as plausible", {
@@ -169,4 +175,160 @@ test_that(".pfr_check_previous() explains why a previous match is dropped", {
     reasons,
     c("implausible_era", NA, "id_not_in_source", "gsis_not_in_basis")
   )
+})
+
+# players_pfr_release() end to end ------------------------------------------
+
+pfr_release_basis <- function() {
+  dplyr::bind_rows(
+    new_basis(),
+    new_basis(
+      gsis_id = "00-0020895",
+      display_name = "Chris Smith",
+      first_name = "Chris",
+      last_name = "Smith",
+      rookie_season = 2002L,
+      last_season = 2002L
+    ),
+    new_basis(
+      gsis_id = "00-0038661",
+      display_name = "Chris Smith",
+      first_name = "Chris",
+      last_name = "Smith",
+      rookie_season = 2023L,
+      last_season = 2026L
+    ),
+    new_basis(
+      gsis_id = "00-0000005",
+      display_name = "Bob Jones",
+      first_name = "Bob",
+      last_name = "Jones",
+      rookie_season = 2010L,
+      last_season = 2012L
+    )
+  )
+}
+
+pfr_release_source <- function() {
+  dplyr::bind_rows(
+    new_pfr_basis(),
+    new_pfr_basis(
+      pfr_id = "SmitCh06",
+      full_name = "Chris Smith",
+      rookie_season = 2024L,
+      latest_season = NA_integer_,
+      is_active = 1L
+    ),
+    # only an earlier run could match him (different first name)
+    new_pfr_basis(
+      pfr_id = "JoneRo00",
+      full_name = "Robert Jones",
+      rookie_season = 2010L,
+      latest_season = 2012L
+    )
+  )
+}
+
+# The last release gave the rookie's ID to a veteran namesake
+pfr_release_previous <- function() {
+  tibble::tibble(
+    gsis_id = c("00-0000001", "00-0020895", "00-0000005"),
+    pfr_id = c("DoexJo00", "SmitCh06", "JoneRo00"),
+    pfr_match_method = c("name_rookie_season", NA, NA)
+  )
+}
+
+run_pfr_release <- function(mode = "reconcile") {
+  local_mocked_bindings(.pfr_basis_load = function(...) pfr_release_source())
+  suppressMessages(players_pfr_release(mode = mode))
+}
+
+test_that("players_pfr_release() moves a wrongly matched ID to the rookie", {
+  withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")
+  dir <- local_release_env(list(
+    basis = pfr_release_basis(),
+    pfr = pfr_release_previous()
+  ))
+
+  out <- run_pfr_release()
+
+  saved <- read_dry_run(dir, "players_components", "players_pfr")
+  expect_named(saved, c("gsis_id", "pfr_id", "pfr_match_method"))
+  expect_equal(
+    saved[c("gsis_id", "pfr_id")],
+    tibble::tibble(
+      gsis_id = c("00-0000001", "00-0000005", "00-0038661"),
+      pfr_id = c("DoexJo00", "JoneRo00", "SmitCh06")
+    )
+  )
+  report <- attr(out, "reconcile_report")
+  veteran <- report[report$gsis_id == "00-0020895", ]
+  expect_equal(veteran$status, "removed")
+  expect_equal(veteran$reason, "implausible_era")
+  expect_true(file.exists(file.path(
+    dir,
+    "reports",
+    "pfr_reconcile_report.csv"
+  )))
+})
+
+test_that("players_pfr_release() rebuild mode drops matches it can't reproduce", {
+  withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")
+  local_release_env(list(
+    basis = pfr_release_basis(),
+    pfr = pfr_release_previous()
+  ))
+
+  out <- run_pfr_release(mode = "rebuild")
+
+  expect_equal(out$gsis_id, c("00-0000001", "00-0038661"))
+  report <- attr(out, "reconcile_report")
+  expect_equal(report$reason[report$gsis_id == "00-0000005"], "rebuild")
+})
+
+test_that("players_pfr_release() never matches an ID that the manual file assigns", {
+  withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")
+  local_release_env(
+    list(basis = pfr_release_basis(), pfr = pfr_release_previous()),
+    manual = new_manual(gsis_id = "00-0000005", pfr_id = "DoexJo00")
+  )
+
+  out <- run_pfr_release()
+
+  expect_false("DoexJo00" %in% out$pfr_id[out$gsis_id != "00-0000005"])
+  report <- attr(out, "reconcile_report")
+  expect_equal(
+    report$reason[report$gsis_id == "00-0000001"],
+    "id_reserved_by_manual_overwrite"
+  )
+})
+
+test_that("players_pfr_release() refuses to reconcile without the previous mapping", {
+  local_release_env(list(basis = pfr_release_basis()))
+  local_mocked_bindings(.pfr_basis_load = function(...) pfr_release_source())
+
+  expect_snapshot(error = TRUE, players_pfr_release(mode = "reconcile"))
+})
+
+test_that("players_pfr_release() rebuilds without the previous mapping", {
+  local_release_env(list(basis = pfr_release_basis()))
+
+  out <- run_pfr_release(mode = "rebuild")
+
+  expect_equal(out$pfr_id, c("DoexJo00", "SmitCh06"))
+})
+
+test_that("players_pfr_release() refuses to release large changes", {
+  withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "0.05")
+  dir <- local_release_env(list(
+    basis = pfr_release_basis(),
+    pfr = pfr_release_previous()
+  ))
+  local_mocked_bindings(.pfr_basis_load = function(...) pfr_release_source())
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(players_pfr_release(mode = "reconcile"))
+  )
+  expect_false(file.exists(file.path(dir, "players_components")))
 })

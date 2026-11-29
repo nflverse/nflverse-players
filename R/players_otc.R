@@ -35,9 +35,24 @@ players_otc_release <- function(players_otc_endpoint = Sys.getenv("PLAYERS_OTC_P
 
   players_otc <- resp |>
     httr2::resp_body_string() |>
-    jsonlite::fromJSON() |>
-    # ALL VARIABLES ARE IDS. WE STORE THEM AS CHARACTER AND TREAT "" AND 0 AS
-    # MISSING
+    .otc_parse()
+
+  .players_save(
+    players_otc,
+    file_name = "players_otc",
+    nflverse_type = "Players Overthecap Data",
+    release_tag = "players_components",
+    file_types = "rds",
+    repo = "nflverse/nflverse-players"
+  )
+
+  invisible(players_otc)
+}
+
+# All variables are IDs. We store them as character and treat "" and 0 as
+# missing.
+.otc_parse <- function(json) {
+  jsonlite::fromJSON(json) |>
     dplyr::mutate(
       dplyr::across(
         tidyselect::everything(),
@@ -52,15 +67,4 @@ players_otc_release <- function(players_otc_endpoint = Sys.getenv("PLAYERS_OTC_P
       gsis_it_id = gsis_id,
       gsis_id = gsis_player_id
     )
-
-  .players_save(
-    players_otc,
-    file_name = "players_otc",
-    nflverse_type = "Players Overthecap Data",
-    release_tag = "players_components",
-    file_types = "rds",
-    repo = "nflverse/nflverse-players"
-  )
-
-  invisible(players_otc)
 }

@@ -138,6 +138,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 }
 
 .create_team_roster_request <- function(season, team_id){
+  .check_private_package("nflapi")
   nflapi::init_ngs_request() |>
     httr2::req_url_path_append("roster", "current") |>
     httr2::req_url_query(

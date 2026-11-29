@@ -33,13 +33,15 @@ test_that("a strong fresh match beats a legacy previous match", {
   expect_equal(removed$reason, "conflict_with_stronger_match")
 })
 
-test_that("a weak fresh match doesn't beat a previous match", {
+test_that("a weak fresh match doesn't take an ID from a previous match", {
   out <- .reconcile_ids(
     fresh = new_fresh("B", "1", "full_name"),
     previous = new_previous("A", "1")
   )
   expect_equal(out$mapping$gsis_id, "A")
+})
 
+test_that("an equally strong fresh match doesn't replace a player's previous ID", {
   out <- .reconcile_ids(
     fresh = new_fresh("A", "2", "name"),
     previous = new_previous("A", "1", method = "name")
@@ -128,4 +130,61 @@ test_that(".manual_reserved_ids() ignores removals and translates placeholders",
     nrow(.manual_reserved_ids("otc_id", basis, manual_ids = manual)),
     0
   )
+})
+
+test_that(".previous_mapping() translates placeholders and marks legacy matches", {
+  local_release_env(list(
+    pfr = tibble::tibble(
+      gsis_id = c("EKE080143", "00-0000001", "00-0000002"),
+      pfr_id = c("EkejPa00", "DoexJo00", "")
+    )
+  ))
+  basis <- new_basis(gsis_id = "00-0040793", esb_id = "EKE080143")
+
+  previous <- .previous_mapping("pfr", "pfr_id", "pfr_match_method", basis)
+
+  expect_equal(
+    previous,
+    tibble::tibble(
+      gsis_id = c("00-0040793", "00-0000001"),
+      id = c("EkejPa00", "DoexJo00"),
+      method = NA_character_
+    )
+  )
+})
+
+test_that(".previous_mapping() aborts if a required mapping can't be loaded", {
+  local_release_env()
+  expect_snapshot(
+    error = TRUE,
+    .previous_mapping("pfr", "pfr_id", "pfr_match_method", new_basis())
+  )
+})
+
+test_that(".previous_mapping() starts from scratch if the mapping is optional", {
+  local_release_env()
+  previous <- suppressMessages(.previous_mapping(
+    "pfr",
+    "pfr_id",
+    "pfr_match_method",
+    new_basis(),
+    required = FALSE
+  ))
+  expect_equal(nrow(previous), 0)
+})
+
+test_that(".check_reconcile_changes() refuses large changes unless allowed", {
+  report <- tibble::tibble(
+    previous_id = c("1", "2", "3", "4"),
+    status = c("kept", "kept", "kept", "removed")
+  )
+  expect_snapshot(
+    error = TRUE,
+    .check_reconcile_changes(report, "PFR", max_change_share = 0.05)
+  )
+  expect_no_error(.check_reconcile_changes(
+    report,
+    "PFR",
+    max_change_share = 0.25
+  ))
 })

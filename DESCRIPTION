@@ -20,9 +20,7 @@ Imports:
     httr2,
     janitor,
     jsonlite,
-    nflapi,
     nflreadr,
-    nflverse.espn,
     nflversedata,
     purrr,
     rlang,
@@ -33,6 +31,8 @@ Imports:
     undercover,
     xml2
 Suggests: 
+    nflapi,
+    nflverse.espn,
     testthat (>= 3.0.0),
     withr
 Remotes:

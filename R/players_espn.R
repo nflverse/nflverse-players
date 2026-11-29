@@ -49,7 +49,13 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 
   fresh <- .espn_match(players_basis, espn_basis)
 
-  previous <- .previous_mapping("espn", "espn_id", "espn_match_method", players_basis)
+  previous <- .previous_mapping(
+    "espn",
+    "espn_id",
+    "espn_match_method",
+    players_basis,
+    required = mode == "reconcile"
+  )
   # .espn_clean_basis() drops duplicated ESPN IDs on purpose. Previous matches
   # to those IDs are dropped as "id_not_in_source", so we check coverage
   # against the raw ESPN data.
@@ -64,6 +70,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
   )
   .reconcile_report_summary(reconciled$report, "ESPN")
   .save_reconcile_report(reconciled$report, "espn")
+  .check_reconcile_changes(reconciled$report, "ESPN")
 
   # THE MAPPING REALLY ONLY LISTS GSIS ID AND ESPN ID (AND HOW THEY WERE MATCHED)
   espn_mapping <- reconciled$mapping |>
@@ -93,6 +100,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 #'
 #' @export
 .espn_release_raw_players <- function(){
+  .check_private_package("nflverse.espn")
   cli::cli_progress_step("Query ESPN players data")
   resp <- tryCatch(
     nflverse.espn::espn_athletes(),

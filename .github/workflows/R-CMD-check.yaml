@@ -1,5 +1,9 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+#
+# Tests only test code. They run offline and don't depend on released data.
+# Data checks run in the "Check Players Data" and "Dry Run Players Data"
+# workflows and before every release.
 on:
   push:
     branches: [main, master]
@@ -32,8 +36,9 @@ jobs:
         with:
           use-public-rspm: true
 
-      # read-only token for the private dependencies (nflapi,
-      # nflverse-espn). Fork PRs get no secrets, so it's skipped there.
+      # read-only token for the private packages nflapi and nflverse.espn.
+      # Fork PRs get no secrets, so it's skipped there. Both packages are
+      # suggested only, so the check works without them.
       - id: read-token
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: nflverse/actions/app-token@v1
@@ -44,12 +49,15 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         env:
-          GITHUB_PAT: ${{ steps.read-token.outputs.token }}
+          GITHUB_PAT: ${{ steps.read-token.outputs.token || github.token }}
         with:
-          extra-packages: any::rcmdcheck
+          dependencies: ${{ steps.read-token.outputs.token && '"all"' || '"hard"' }}
+          extra-packages: any::rcmdcheck, any::testthat, any::withr
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
+        env:
+          _R_CHECK_FORCE_SUGGESTS_: false
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'

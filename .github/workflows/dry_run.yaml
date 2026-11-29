@@ -1,10 +1,21 @@
 # End-to-end dry run of the players pipeline. Nothing is uploaded: the job has
 # no write token. It rebuilds the selected components and the full dataset
-# with real data, compares the result with the released data and uploads the
-# reports (and the dry-run data) as workflow artifact.
+# with real data, runs the release checks, compares the result with the
+# released data and uploads the reports (and the dry-run data) as workflow
+# artifact.
+#
+# Runs automatically on pull requests from branches of this repo. Pull
+# requests from forks get no secrets. To test one, a maintainer reviews the
+# code first (it runs with the repo secrets!) and then starts this workflow
+# with the pull request number.
 on:
   workflow_dispatch:
     inputs:
+      pr:
+        description: 'Pull request number to test (review the code first, it runs with repo secrets). Empty tests the selected branch.'
+        required: false
+        default: ''
+        type: string
       steps:
         description: 'Components to rebuild, comma separated (basis, pfr, espn, otc, pff, draft, ngs). Others are loaded from the release.'
         required: true
@@ -22,6 +33,11 @@ name: Dry Run Players Data
 
 permissions:
   contents: read
+
+# PFR requests cost scraping credits. Only test the latest push.
+concurrency:
+  group: dry-run-${{ inputs.pr || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   dry_run:
@@ -45,6 +61,7 @@ jobs:
           packages: nflverse/nflapi nflverse/nflverse-espn nflverse/nflverse-data nflverse/nflreadr nflverse/undercover
           install-local: true
           github-pat: ${{ steps.read-token.outputs.token }}
+          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
 
       - name: Dry run
         run: Rscript build/dry_run.R

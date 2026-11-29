@@ -29,6 +29,14 @@ players_basis_release <- function(overwrite = !interactive(),
 
   basis <- .basis_summarise(roster)
 
+  # Don't release a basis that lost players or lists players twice (#25)
+  old_basis <- tryCatch(
+    players_download("basis", local_first = FALSE),
+    error = function(e) NULL
+  )
+  players_check(basis, old = old_basis) |>
+    .players_check_gate("Basis")
+
   .players_save(
     basis,
     file_name = "players_basis",
@@ -95,7 +103,8 @@ players_basis_release <- function(overwrite = !interactive(),
       years_of_experience = nfl_experience
     ) |>
     dplyr::mutate(
-      latest_team = nflreadr::clean_team_abbrs(latest_team)
+      latest_team = nflreadr::clean_team_abbrs(latest_team),
+      dplyr::across(c(esb_id, smart_id), \(x) dplyr::na_if(x, ""))
     ) |>
     dplyr::arrange(dplyr::desc(last_season), gsis_id)
 }
@@ -148,6 +157,8 @@ players_basis_release <- function(overwrite = !interactive(),
 
   add <- supplement |>
     tibble::as_tibble() |>
+    # nflreadr uses "" for missing esb_ids
+    dplyr::mutate(esb_id = dplyr::na_if(esb_id, "")) |>
     dplyr::filter(
       grepl("^00-\\d{7}$", gsis_id),
       !gsis_id %in% known_gsis,
@@ -200,6 +211,7 @@ players_basis_release <- function(overwrite = !interactive(),
 #'
 #' @export
 .basis_release_raw_roster <- function(seasons){
+  .check_private_package("nflapi")
   roster_dir <- .ensure_dir(file.path(getwd(), "build", "raw_roster"))
 
   file_paths <- purrr::map_chr(seasons, function(s, roster_dir){

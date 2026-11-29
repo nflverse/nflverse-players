@@ -204,10 +204,28 @@
 # Load the previously released mapping and translate gsis IDs. Players without
 # a gsis_id are listed with their esb_id until the NFL assigns a gsis_id. Once
 # that happens, the mapping is moved to the new gsis_id.
-.previous_mapping <- function(type, id_col, method_col, basis) {
+#
+# If the previous mapping is `required` (reconcile mode), a failed download
+# aborts. Continuing without it would silently turn the run into a rebuild and
+# the released result would lose all matches that only the previous run had.
+.previous_mapping <- function(
+  type,
+  id_col,
+  method_col,
+  basis,
+  required = TRUE
+) {
   previous <- tryCatch(
     players_download(type),
     error = function(e) {
+      if (isTRUE(required)) {
+        cli::cli_abort(
+          "Couldn't load the previous {.val {type}} mapping. Refusing to \\
+          reconcile without it because previous matches would be lost. \\
+          Use the rebuild mode to start from scratch.",
+          parent = e
+        )
+      }
       cli::cli_alert_warning(
         "Couldn't load previous {.val {type}} mapping. Starting from scratch."
       )
@@ -277,4 +295,26 @@
   utils::write.csv(report, path, row.names = FALSE, na = "")
   cli::cli_alert_info("Dry run: saved reconcile report to {.path {path}}")
   invisible(path)
+}
+
+# Abort if a run changes or removes a large share of previous matches. That
+# usually means broken input data. Set the environment variable
+# PLAYERS_MAX_CHANGE_SHARE to accept larger changes on purpose.
+.check_reconcile_changes <- function(
+  report,
+  label,
+  max_change_share = .max_change_share()
+) {
+  previous <- sum(!is.na(report$previous_id))
+  lost <- sum(report$status %in% c("changed", "removed"))
+  share <- lost / max(previous, 1)
+  if (share > max_change_share) {
+    cli::cli_abort(
+      "{label} reconcile changed or removed {lost} of {previous} previous \\
+      matches ({round(100 * share, 2)}%), more than the limit of \\
+      {round(100 * max_change_share, 2)}%. Refusing to release. Set \\
+      {.envvar PLAYERS_MAX_CHANGE_SHARE} to accept this."
+    )
+  }
+  invisible(report)
 }

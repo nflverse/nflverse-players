@@ -19,6 +19,11 @@ on:
         required: true
         default: false
         type: boolean
+      max_change_share:
+        description: 'Largest share of dropped players or changed/removed IDs a release may have (0.05 = 5%). Raise it to release large changes on purpose.'
+        required: false
+        default: '0.05'
+        type: string
 
 name: Update Players Data
 
@@ -27,6 +32,10 @@ name: Update Players Data
 # installs unpinned GitHub code). See https://github.com/nflverse/actions
 permissions:
   contents: read
+
+# Releases abort if they drop or change more than this share of players/IDs
+env:
+  PLAYERS_MAX_CHANGE_SHARE: ${{ inputs.max_change_share || '0.05' }}
 
 jobs:
   update_setup:

@@ -13,7 +13,7 @@ new_basis <- function(...) {
       first_name = "John",
       last_name = "Doe",
       esb_id = "DOE000001",
-      smart_id = "smart-1",
+      smart_id = "00000000-0000-0000-0000-000000000001",
       birth_date = "1990-05-05",
       jersey_number = "10",
       weight = 200L,
@@ -59,7 +59,7 @@ new_raw_roster <- function(...) {
     list(
       season = 2020L,
       team_abbreviation = "NYJ",
-      player_id = "smart-1",
+      player_id = "00000000-0000-0000-0000-000000000001",
       player_college_names = list("State"),
       player_display_name = "John Doe",
       player_birth_date = "1990-05-05",
@@ -115,4 +115,76 @@ expect_no_duplicated_ids <- function(data) {
     value = TRUE
   )
   expect_equal(duplicated_attrs, character())
+}
+
+new_manual <- function(...) {
+  if (...length() == 0) {
+    return(tibble::tibble(
+      gsis_id = character(),
+      espn_id = character(),
+      pfr_id = character(),
+      pff_id = character(),
+      otc_id = character(),
+      nfl_id = character()
+    ))
+  }
+  fixture(
+    list(
+      gsis_id = NA_character_,
+      espn_id = NA_character_,
+      pfr_id = NA_character_,
+      pff_id = NA_character_,
+      otc_id = NA_character_,
+      nfl_id = NA_character_
+    ),
+    ...
+  )
+}
+
+# Offline release environment for end-to-end tests of release functions:
+# - players_download() returns the given components (and errors for others)
+# - the manual overwrite file is replaced by `manual`
+# - the current season is fixed so that tests don't depend on the date
+# - dry-run mode writes to a temporary directory and any attempt to upload
+#   fails the test
+# Returns the dry-run directory.
+local_release_env <- function(
+  components = list(),
+  manual = new_manual(),
+  current_season = 2026L,
+  env = parent.frame()
+) {
+  testthat::local_mocked_bindings(
+    players_download = function(type, local_first = TRUE) {
+      if (!type %in% names(components)) {
+        stop("No released component ", type)
+      }
+      components[[type]]
+    },
+    players_manual_ids_fetch = function() manual,
+    .env = env
+  )
+  testthat::local_mocked_bindings(
+    most_recent_season = function(...) current_season,
+    .package = "nflreadr",
+    .env = env
+  )
+  testthat::local_mocked_bindings(
+    nflverse_save = function(...) stop("Tried to upload!"),
+    nflverse_upload = function(...) stop("Tried to upload!"),
+    .package = "nflversedata",
+    .env = env
+  )
+  dir <- withr::local_tempdir(.local_envir = env)
+  withr::local_options(
+    nflverse.players.dry_run = dir,
+    players_pfr_join.verbose = FALSE,
+    players_espn_join.verbose = FALSE,
+    .local_envir = env
+  )
+  dir
+}
+
+read_dry_run <- function(dir, tag, file) {
+  readRDS(file.path(dir, tag, paste0(file, ".rds")))
 }

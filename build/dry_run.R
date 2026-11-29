@@ -58,6 +58,10 @@ unlink(
 report_dir <- file.path(dry_run_dir, "reports")
 dir.create(report_dir, recursive = TRUE, showWarnings = FALSE)
 
+old_full <- nflverse.players::players_download("full", local_first = FALSE)
+started <- Sys.time()
+build_error <- NULL
+
 nflverse.players::players_dry_run(dir = dry_run_dir, {
   for (step in steps) {
     cli::cli_h1("Dry run: {step}")
@@ -71,15 +75,39 @@ nflverse.players::players_dry_run(dir = dry_run_dir, {
       draft = nflverse.players::players_draft_release(overwrite = TRUE),
       ngs = nflverse.players::players_ngs_release(overwrite = TRUE)
     )
+    # a step that silently saved nothing would compare released data with
+    # itself and pass
+    component <- file.path(
+      dry_run_dir,
+      "players_components",
+      paste0("players_", step, ".rds")
+    )
+    if (!file.exists(component) || file.mtime(component) < started) {
+      cli::cli_abort(
+        "Dry run step {.val {step}} didn't save {.path {component}}."
+      )
+    }
   }
 
   cli::cli_h1("Dry run: full dataset")
-  new_full <- nflverse.players::players_build_dataset(release = TRUE)
+  # release = TRUE runs the release gate. If it fails, build again without
+  # release to write the reports.
+  new_full <- tryCatch(
+    nflverse.players::players_build_dataset(release = TRUE, old = old_full),
+    error = function(e) {
+      build_error <<- e
+      NULL
+    }
+  )
+  if (is.null(new_full)) {
+    new_full <- nflverse.players::players_build_dataset(
+      release = FALSE,
+      old = old_full
+    )
+  }
 })
 
 cli::cli_h1("Compare with released data")
-old_full <- nflverse.players::players_download("full", local_first = FALSE)
-
 diff <- nflverse.players::players_diff(old_full, new_full)
 summary <- nflverse.players::players_diff_summary(diff)
 utils::write.csv(
@@ -94,14 +122,56 @@ utils::write.csv(
   row.names = FALSE
 )
 
-check <- nflverse.players::players_validate(new_full, verbose = TRUE)
-duplicated <- grep("^duplicated_", names(attributes(check)), value = TRUE)
-
+check <- attr(new_full, "players_check")
+nflverse.players::players_check_report(check)
 cli::cli_alert_info("Rows: released {nrow(old_full)}, dry run {nrow(new_full)}")
 print(summary)
+
+reconcile <- list.files(
+  report_dir,
+  "_reconcile_report\\.csv$",
+  full.names = TRUE
+)
+reconcile_md <- unlist(lapply(reconcile, function(f) {
+  r <- utils::read.csv(f)
+  counts <- table(factor(r$status, c("kept", "added", "changed", "removed")))
+  sprintf(
+    "| %s | %s | %s | %s | %s |",
+    sub("_reconcile_report.csv", "", basename(f)),
+    counts[["kept"]],
+    counts[["added"]],
+    counts[["changed"]],
+    counts[["removed"]]
+  )
+}))
+report <- c(
+  "## Players dry run",
+  "",
+  paste("Steps:", paste(steps, collapse = ", ")),
+  paste0("Rows: released ", nrow(old_full), ", dry run ", nrow(new_full)),
+  "",
+  nflverse.players::players_check_markdown(check),
+  "",
+  if (length(reconcile_md) > 0) {
+    c(
+      "### Reconcile",
+      "",
+      "| Mapping | Kept | Added | Changed | Removed |",
+      "|---|---:|---:|---:|---:|",
+      reconcile_md,
+      ""
+    )
+  },
+  "Full reports are in the workflow artifact."
+)
+writeLines(report, file.path(report_dir, "summary.md"))
+summary_file <- Sys.getenv("GITHUB_STEP_SUMMARY", "")
+if (summary_file != "") {
+  cat(report, file = summary_file, sep = "\n", append = TRUE)
+}
 cli::cli_alert_info("Reports written to {.path {report_dir}}")
 
-if (length(duplicated) > 0) {
-  cli::cli_abort("Dry run created duplicated IDs: {.val {duplicated}}")
+if (!is.null(build_error)) {
+  cli::cli_abort("The release gate failed.", parent = build_error)
 }
-cli::cli_alert_success("Dry run finished without duplicated IDs.")
+cli::cli_alert_success("Dry run passed all checks.")

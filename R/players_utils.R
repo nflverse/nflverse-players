@@ -256,3 +256,17 @@ players_dry_run <- function(code, dir = file.path("build", "dry_run")) {
   )
   invisible(file_paths)
 }
+
+# nflapi and nflverse.espn are private packages. They are suggested (not
+# imported) so that the package can be installed and checked without access to
+# them, e.g. in pull requests from forks. Only the functions that query new raw
+# data need them.
+.check_private_package <- function(pkg) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    cli::cli_abort(
+      "Package {.pkg {pkg}} is required to query new raw data. It's a \\
+      private nflverse package that needs a GitHub token with read access."
+    )
+  }
+  invisible(TRUE)
+}

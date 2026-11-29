@@ -87,3 +87,74 @@ test_that(".basis_supplement_rosters() continues if rosters can't be loaded", {
   )
   expect_identical(out, roster)
 })
+
+test_that(".basis_supplement_rosters() treats blank esb_ids as missing", {
+  rosters <- tibble::tibble(
+    season = 2021L,
+    team = "NYJ",
+    smart_id = NA_character_,
+    college = "State",
+    full_name = "Cary Angeline",
+    birth_date = as.Date("1998-07-01"),
+    first_name = "Cary",
+    football_name = NA_character_,
+    esb_id = "",
+    gsis_id = "00-0036806",
+    headshot_url = NA_character_,
+    height = 78L,
+    jersey_number = 80L,
+    last_name = "Angeline",
+    years_exp = 0L,
+    position = "TE",
+    status = "ACT",
+    weight = 250L
+  )
+  out <- suppressMessages(
+    .basis_supplement_rosters(
+      new_raw_roster(),
+      seasons = 2021,
+      load = \(seasons) rosters
+    )
+  )
+  basis <- .basis_summarise(out)
+  expect_equal(basis$esb_id[basis$gsis_id == "00-0036806"], NA_character_)
+})
+
+test_that("players_basis_release() refuses to release duplicated players", {
+  roster <- new_raw_roster()
+  dir <- local_release_env(list(basis = .basis_summarise(roster)))
+  # the same player twice with different gsis_ids
+  local_mocked_bindings(
+    .basis_download_raw_roster = function(...) {
+      path <- withr::local_tempfile(
+        fileext = ".rds",
+        .local_envir = parent.frame(3)
+      )
+      saveRDS(
+        dplyr::bind_rows(roster, new_raw_roster(player_gsis_id = "00-0000002")),
+        path
+      )
+      path
+    }
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(players_basis_release(supplement_rosters = FALSE))
+  )
+  expect_false(dir.exists(file.path(dir, "players_components")))
+})
+
+test_that("players_basis_release() releases a valid basis", {
+  roster <- new_raw_roster()
+  dir <- local_release_env(list(basis = .basis_summarise(roster)))
+  path <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(dplyr::bind_rows(roster, new_raw_roster(season = 2021L)), path)
+  local_mocked_bindings(.basis_download_raw_roster = function(...) path)
+
+  suppressMessages(players_basis_release(supplement_rosters = FALSE))
+
+  saved <- read_dry_run(dir, "players_components", "players_basis")
+  expect_equal(saved$gsis_id, "00-0000001")
+  expect_equal(saved$last_season, 2021L)
+})
