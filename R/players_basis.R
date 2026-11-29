@@ -9,35 +9,73 @@
 #'
 #' @param overwrite If `TRUE` overwrites all existing raw roster files in the
 #' directory `./build/raw_roster`.
+#' @param supplement_rosters If `TRUE` (the default), players that are listed
+#' in [nflreadr::load_rosters()] but missing in the raw roster files are added.
+#' The raw roster files miss some players (mostly offseason and camp players),
+#' which means their IDs can't be matched and a namesake might get them instead.
 #'
 #' @return Returns the players basis dataset invisibly
 #'
 #' @export
-players_basis_release <- function(overwrite = !interactive()){
+players_basis_release <- function(overwrite = !interactive(),
+                                  supplement_rosters = TRUE){
   raw_roster_files <- .basis_download_raw_roster(overwrite = overwrite)
   roster <- purrr::map(raw_roster_files, readRDS) |>
     purrr::list_rbind()
 
-  basis <- roster |>
+  if (isTRUE(supplement_rosters)) {
+    roster <- .basis_supplement_rosters(roster)
+  }
+
+  basis <- .basis_summarise(roster)
+
+  # Don't release a basis that lost players or lists players twice (#25)
+  players_check(basis, old = .released_for_check("basis")) |>
+    .players_check_gate("Basis")
+
+  .players_save(
+    basis,
+    file_name = "players_basis",
+    nflverse_type = "Players Basis",
+    release_tag = "players_components",
+    file_types = "rds",
+    repo = "nflverse/nflverse-players"
+  )
+
+  invisible(basis)
+}
+
+.basis_summarise <- function(roster) {
+  roster |>
     dplyr::mutate(
       # many rookies are missing gsis_ids during the offseason but most of them
       # already got assigned esb_ids. We overwrite missing gsis_ids here to avoid
-      # dropping rookies. As soon as they are assigned gsis_ids they will be used.
-      # This isn't a perfect solution but the complete process is built on top of
-      # gsis IDs, so it's the easiest way to handle missing gsis_ids esp. during offseason
-      player_gsis_id = dplyr::if_else(is.na(player_gsis_id), player_esb_id, player_gsis_id)
+      # dropping rookies. As soon as they are assigned gsis_ids they will be used,
+      # also for older seasons where the gsis_id is missing (#25).
+      player_gsis_id = .basis_resolve_gsis(player_gsis_id, player_esb_id, season)
     ) |>
     dplyr::filter(!is.na(player_gsis_id)) |>
     dplyr::mutate(
-      rookie_season = dplyr::first(season),
+      # don't rely on row order (files can be cached locally or downloaded)
+      rookie_season = min(season),
       # we saw some rare problems where the birth date of the final season
       # was wrong (#26). That's why we use mode on birth date here.
       player_birth_date = nflreadr::stat_mode(player_birth_date, na.rm = TRUE),
       .by = player_gsis_id
     ) |>
-    dplyr::slice_max(tibble::tibble(season, dplyr::desc(player_status)), n = 1, by = player_gsis_id) |>
-    dplyr::mutate_if(is.list, ~ purrr::map_chr(.x, ~ unlist(.x) |> paste(collapse = "; "))) |>
-    dplyr::rename_with(~ gsub("player_", "", .x)) |>
+    dplyr::slice_max(
+      tibble::tibble(season, dplyr::desc(player_status)),
+      n = 1,
+      by = player_gsis_id,
+      with_ties = FALSE
+    ) |>
+    dplyr::mutate(
+      dplyr::across(
+        tidyselect::where(is.list),
+        \(x) purrr::map_chr(x, \(y) paste(unlist(y), collapse = "; "))
+      )
+    ) |>
+    dplyr::rename_with(\(x) gsub("player_", "", x)) |>
     dplyr::select(
       gsis_id,
       display_name,
@@ -61,22 +99,103 @@ players_basis_release <- function(overwrite = !interactive()){
       years_of_experience = nfl_experience
     ) |>
     dplyr::mutate(
-      latest_team = nflreadr::clean_team_abbrs(latest_team)
+      latest_team = nflreadr::clean_team_abbrs(latest_team),
+      dplyr::across(c(esb_id, smart_id), \(x) dplyr::na_if(x, ""))
     ) |>
     dplyr::arrange(dplyr::desc(last_season), gsis_id)
-
-  nflversedata::nflverse_save(
-    basis,
-    file_name = "players_basis",
-    nflverse_type = "Players Basis",
-    release_tag = "players_components",
-    file_types = "rds",
-    repo = "nflverse/nflverse-players"
-  )
-
-  invisible(basis)
 }
 
+# Fill missing gsis IDs. If the same esb_id has a gsis_id in any season, that
+# gsis_id is used (latest season wins if the NFL ever changed it). Otherwise the
+# esb_id serves as placeholder.
+.basis_resolve_gsis <- function(gsis_id, esb_id, season) {
+  known <- !is.na(gsis_id) & !is.na(esb_id)
+  lookup <- tibble::tibble(
+    esb_id = esb_id[known],
+    gsis_id = gsis_id[known],
+    season = season[known]
+  ) |>
+    dplyr::slice_max(season, n = 1, by = esb_id, with_ties = FALSE)
+  lookup <- rlang::set_names(lookup$gsis_id, lookup$esb_id)
+
+  dplyr::coalesce(gsis_id, unname(lookup[esb_id]), esb_id)
+}
+
+# Convert nflreadr rosters to the raw roster format and add players whose
+# gsis_id is missing in the raw roster data. Players already present in the raw
+# roster data are never touched.
+.basis_supplement_rosters <- function(roster,
+                                      seasons = seq(1999, .current_season()),
+                                      load = nflreadr::load_rosters) {
+  supplement <- tryCatch(
+    load(seasons),
+    error = function(e) {
+      cli::cli_alert_warning(
+        "Couldn't load nflreadr rosters. Continue without supplement. \\
+        Error: {conditionMessage(e)}"
+      )
+      NULL
+    }
+  )
+  if (is.null(supplement) || nrow(supplement) == 0) return(roster)
+
+  known_gsis <- .basis_resolve_gsis(roster$player_gsis_id, roster$player_esb_id, roster$season)
+  known_esb <- roster$player_esb_id[!is.na(roster$player_esb_id)]
+
+  position_groups <- roster |>
+    dplyr::filter(!is.na(player_position), !is.na(player_position_group)) |>
+    dplyr::count(player_position, player_position_group) |>
+    dplyr::slice_max(n, n = 1, by = player_position, with_ties = FALSE)
+  position_groups <- rlang::set_names(
+    position_groups$player_position_group,
+    position_groups$player_position
+  )
+
+  add <- supplement |>
+    tibble::as_tibble() |>
+    # nflreadr uses "" for missing esb_ids
+    dplyr::mutate(esb_id = dplyr::na_if(esb_id, "")) |>
+    dplyr::filter(
+      grepl("^00-\\d{7}$", gsis_id),
+      !gsis_id %in% known_gsis,
+      # a player with a known esb_id is already in the raw rosters, maybe with
+      # a different gsis_id. We trust the raw rosters in that case.
+      is.na(esb_id) | !esb_id %in% known_esb
+    ) |>
+    dplyr::distinct(gsis_id, season, .keep_all = TRUE)
+
+  if (nrow(add) == 0) return(roster)
+
+  converted <- tibble::tibble(
+    season = as.integer(add$season),
+    team_abbreviation = add$team,
+    # nflreadr smart_ids are not reliable (e.g. the Janke twins share one)
+    player_id = NA_character_,
+    player_college_names = as.list(add$college),
+    player_display_name = add$full_name,
+    player_birth_date = as.character(add$birth_date),
+    player_first_name = add$first_name,
+    player_common_first_name = dplyr::coalesce(add$football_name, add$first_name),
+    player_esb_id = add$esb_id,
+    player_gsis_id = add$gsis_id,
+    player_headshot = add$headshot_url,
+    player_height = as.integer(add$height),
+    player_jersey_number = as.character(add$jersey_number),
+    player_last_name = add$last_name,
+    player_nfl_experience = as.integer(add$years_exp),
+    player_position = add$position,
+    player_position_group = unname(position_groups[add$position]),
+    player_status = add$status,
+    player_weight = as.integer(add$weight)
+  )
+
+  cli::cli_alert_info(
+    "Adding {dplyr::n_distinct(converted$player_gsis_id)} player{?s} from \\
+    {.fun nflreadr::load_rosters} that {?is/are} missing in the raw rosters."
+  )
+
+  dplyr::bind_rows(roster, converted)
+}
 
 #' Release Roster Files
 #'
@@ -88,8 +207,8 @@ players_basis_release <- function(overwrite = !interactive()){
 #'
 #' @export
 .basis_release_raw_roster <- function(seasons){
-  roster_dir <- file.path(getwd(), "build", "raw_roster")
-  if (!dir.exists(roster_dir)) dir.create(roster_dir)
+  .check_private_package("nflapi")
+  roster_dir <- .ensure_dir(file.path(getwd(), "build", "raw_roster"))
 
   file_paths <- purrr::map_chr(seasons, function(s, roster_dir){
     save_to <- file.path(roster_dir, paste0("raw_roster_", s, ".rds"))
@@ -98,7 +217,7 @@ players_basis_release <- function(overwrite = !interactive()){
     save_to
   }, roster_dir = roster_dir, .progress = TRUE)
 
-  nflversedata::nflverse_upload(
+  .players_upload(
     file_paths,
     tag = "raw_roster",
     repo = "nflverse/nflverse-players"
@@ -108,53 +227,10 @@ players_basis_release <- function(overwrite = !interactive()){
 }
 
 .basis_download_raw_roster <- function(overwrite = !interactive()) {
-  to_load <- file.path(
-    "https://github.com/nflverse/nflverse-players/releases/download/raw_roster",
-    paste0(
-      "raw_roster_",
-      seq(1974, nflreadr::most_recent_season(roster = TRUE)),
-      ".rds"
-    ),
-    fsep = "/"
+  .download_release_files(
+    tag = "raw_roster",
+    prefix = "raw_roster_",
+    seasons = seq(1974, .current_season()),
+    overwrite = overwrite
   )
-
-  save_dir <- file.path(getwd(), "build", "raw_roster")
-  if (!dir.exists(save_dir)) dir.create(save_dir)
-  save_to <- file.path(save_dir, basename(to_load))
-
-  succeeded <- character()
-  exists_locally <- character()
-
-  if (isFALSE(overwrite)){
-    exists <- file.exists(save_to)
-    initial_to_load <- to_load
-    initial_save_to <- save_to
-    to_load <- to_load[!exists]
-    save_to <- save_to[!exists]
-    cli::cli_alert_info("Going to skip {.url {basename(initial_to_load[exists])}} because the \\
-                        files exist locally and {.arg overwrite} is set to {.val FALSE}")
-    exists_locally <- initial_save_to[exists]
-  }
-
-  if (length(to_load)){
-    status <- curl::multi_download(to_load, save_to)
-
-    failed <- status[status$status_code != 200,]
-
-    if (nrow(failed) > 0){
-      cli::cli_alert_warning("Failed to download the following {cli::qty(nrow(failed))}file{?s}: {.url {failed$url}}")
-      deleted_failed <- file.remove(failed$destfile)
-    }
-
-    succeeded <- status$destfile[status$status_code == 200]
-
-  }
-  raw_files <- c(exists_locally, succeeded)
-
-  if (length(raw_files) == 0){
-    cli::cli_abort("No successful downloads and no local copies available. \\
-                   It doesn't make sense to continue at this point.")
-  }
-
-  raw_files
 }

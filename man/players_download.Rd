@@ -5,16 +5,22 @@
 \title{Download Players Components}
 \usage{
 players_download(
-  type = c("full", "basis", "pfr", "otc", "pff", "espn", "draft", "ngs", "no_overwrites")
+  type = c("full", "basis", "pfr", "otc", "pff", "espn", "draft", "ngs", "no_overwrites"),
+  local_first = TRUE
 )
 }
 \arguments{
 \item{type}{One of \code{"full"}, \code{"basis"}, \code{"pfr"}, \code{"pff"}, \code{"otc"}, \code{"espn"}, \code{"draft"}, \code{"ngs"}, \code{"no_overwrites"}}
+
+\item{local_first}{If \code{TRUE} (the default) and dry-run mode is active, a
+local file is used if it exists.}
 }
 \value{
 A dataframe with players data
 }
 \description{
 Downloads players component files from the release tag \code{players_components}
-of the nflverse-players repo
+of the nflverse-players repo. In dry-run mode (see \code{\link[=players_dry_run]{players_dry_run()}}),
+files that were written locally by a previous dry-run step are preferred
+over released files.
 }

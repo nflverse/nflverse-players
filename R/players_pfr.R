@@ -9,7 +9,11 @@
 #'  \item{First, Last}
 #' }
 #' Joining is done in the order given and the function cleans the names prior
-#' to joins with [nflreadr::clean_player_names()].
+#' to joins with [nflreadr::clean_player_names()]. Every candidate match must
+#' pass an era check: the seasons of the player in the basis data and on PFR
+#' must overlap (with a tolerance of two seasons). This prevents matching a
+#' player with an older or younger namesake.
+#'
 #' The function finishes by releasing a PFR ID to GSIS ID mapping to the release
 #' tag `players_components` of the nflverse-players repo.
 #'
@@ -20,67 +24,76 @@
 #' The underlying join function prints messages of join status. You can suppress
 #' the messages by setting `options(players_pfr_join.verbose = FALSE)`.
 #'
-#' @param players_pfr_full_rebuild If `FALSE` (the default), the function will
-#' load the players dataset using `players_download("full")` and fill only missing
-#' PFR IDs. Otherwise, it will fill PFR IDs of all players. Set the environment
-#' variable `"PLAYERS_PFR_REBUILD"` to control the behavior.
+#' @param mode One of
+#' \describe{
+#'  \item{`"reconcile"`}{(the default) Match all players from scratch and merge
+#'  the result with the previously released mapping. Previous matches are kept
+#'  unless they fail the plausibility checks or conflict with a stronger
+#'  match. See the section "Reconcile" below.}
+#'  \item{`"rebuild"`}{Use the fresh matches only. Previous matches are
+#'  dropped if the current logic can't reproduce them.}
+#' }
+#' Defaults to `"rebuild"` if the environment variable `"PLAYERS_PFR_REBUILD"`
+#' is `"true"`.
 #'
 #' @param players_pfr_source A source URL where we load the PFR players base from.
 #' Set the environment variable `"PLAYERS_PFR_BASE"` to control the behavior.
 #'
+#' @section Reconcile:
+#' Previously released matches are re-checked with the same rules as fresh
+#' matches. They are dropped if the gsis_id isn't part of the basis data
+#' anymore, if the PFR ID doesn't exist in the source anymore, or if the
+#' seasons don't overlap. Fresh and previous matches are then merged so that
+#' every gsis_id and every PFR ID is used once at most. Stronger matches
+#' (name and rookie season) beat weaker matches (name only). On equal strength,
+#' previous matches win. The returned data carries a report of all changes in
+#' the attribute `"reconcile_report"`.
+#'
 #' @return Returns the players PFR dataset invisibly
 #' @export
-players_pfr_release <- function(players_pfr_full_rebuild = Sys.getenv("PLAYERS_PFR_REBUILD", "false"),
+players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
                                 players_pfr_source = Sys.getenv("PLAYERS_PFR_BASE")){
-  # IN CASE OF A FULL REBUILD, WE TRY TO JOIN IDs TO ALL PLAYERS, ALSO THE ONES
-  # WHERE WE ALREADY HAVE PFR IDs FROM A FORMER JOIN
-  pfr_full_rebuild <- as.logical(players_pfr_full_rebuild)
+  mode <- rlang::arg_match(mode, c("reconcile", "rebuild"))
 
   # LOAD PFR ID SOURCE. THE DATASOURCE LIVES IN
-  # THE ENVIRONMENT VARIABLE "PFR_PLAYERS_BASE"
+  # THE ENVIRONMENT VARIABLE "PLAYERS_PFR_BASE"
   pfr_basis <- .pfr_basis_load(load_from = players_pfr_source)
 
-  # LOAD PLAYERS BASIS WHERE WE WANT TO JOIN PFR IDs TO.
-  if (isTRUE(pfr_full_rebuild)){
-    # THE PLAYERS BASIS HAS NO PFR ID VARIABLE. WE DEFINE IT AND THEN TRY MUTIPLE
-    # JOINS TO FILL AS MANY IDs AS POSSIBLE
-    players_basis <- players_download("basis") |>
-      dplyr::mutate(pfr_id = NA_character_)
-  } else if (isFALSE(pfr_full_rebuild)){
-    # IF WE DON'T DO A FULL PFR REBUILD, WE LOAD THE FULL PLAYERS DATASET
-    # AND TRY TO FILL NA PFR IDs ONLY
-    # WE HAVE TO USE THE FULL DATASET WHERE NO OVERWITRES HAVE BEEN PERFORMED
-    # OTHERWISE `players_manual_ids_clean()` WILL MARK OVERWRITES AS OBSOLETE!
-    players_basis <- players_download("no_overwrites")
-  }
-
-  # IF BASIS DATA CONTAINS MANUAL OVERWITRES, players_manual_ids_clean()`
-  # WILL MARK OVERWRITES AS OBSOLETE. THIS CAN'T HAPPEN AS WE WOULD LOSE USEFUL
-  # MANUAL OVERWRITE DATA. THE ABOVE BLOCK SHOULD CATCH THIS BUT WE DOULBE CHECK
-  # HERE TO AVOID THIS PROBLEM THROUGH POTENTIAL FUTURE CODE CHANGES.
+  # THE BASIS NEVER CONTAINS MANUAL OVERWRITES. IF IT DID,
+  # `players_manual_ids_clean()` WOULD MARK OVERWRITES AS OBSOLETE.
+  players_basis <- players_download("basis")
   if (!is.null(attr(players_basis, "manual_overwrite"))) {
     cli::cli_abort("Your basis data contains manual overwrites. \\
                    This messes up the complete logic. Please fix.")
   }
 
-  # NOW FILL IDs WITH MULTIPLE JOINS
-  players_pfr <- players_basis |>
-    .pfr_join(pfr_basis, by = "name_rookie_season") |>
-    .pfr_join(pfr_basis, by = "name") |>
-    .pfr_join(pfr_basis, by = "first_last") |>
-    remove_duplicated("pfr_id") |>
-    strip_nflverse_attributes() |>
-    tibble::as_tibble()
+  fresh <- .pfr_match(players_basis, pfr_basis)
 
-  # ONLY FOR DEV WORK
-  missing <- players_basis |> dplyr::filter(!gsis_id %in% players_pfr$gsis_id)
+  previous <- .previous_mapping(
+    "pfr",
+    "pfr_id",
+    "pfr_match_method",
+    players_basis,
+    required = mode == "reconcile"
+  )
+  .check_source_coverage(previous$id, pfr_basis$pfr_id, "PFR")
+  previous$drop_reason <- .pfr_check_previous(previous, players_basis, pfr_basis)
 
-  # THE MAPPING REALLY ONLY LISTS GSIS ID AND PFR ID
-  pfr_mapping <- players_pfr |>
-    dplyr::filter(!is.na(pfr_id)) |>
-    dplyr::select(gsis_id, pfr_id)
+  reconciled <- .reconcile_ids(
+    fresh = fresh |> dplyr::select(gsis_id, id = pfr_id, method = pfr_match_method),
+    previous = previous,
+    keep_previous = mode == "reconcile",
+    reserved = .manual_reserved_ids("pfr_id", players_basis)
+  )
+  .reconcile_report_summary(reconciled$report, "PFR")
+  .save_reconcile_report(reconciled$report, "pfr")
+  .check_reconcile_changes(reconciled$report, "PFR")
 
-  nflversedata::nflverse_save(
+  # THE MAPPING REALLY ONLY LISTS GSIS ID AND PFR ID (AND HOW THEY WERE MATCHED)
+  pfr_mapping <- reconciled$mapping |>
+    dplyr::select(gsis_id, pfr_id = id, pfr_match_method = method)
+
+  .players_save(
     pfr_mapping,
     file_name = "players_pfr",
     nflverse_type = "Players PFR Mapping",
@@ -89,7 +102,8 @@ players_pfr_release <- function(players_pfr_full_rebuild = Sys.getenv("PLAYERS_P
     repo = "nflverse/nflverse-players"
   )
 
-  invisible(players_pfr)
+  attr(pfr_mapping, "reconcile_report") <- reconciled$report
+  invisible(pfr_mapping)
 }
 
 .pfr_basis_load <- function(load_from = Sys.getenv("PLAYERS_PFR_BASE")){
@@ -103,13 +117,21 @@ players_pfr_release <- function(players_pfr_full_rebuild = Sys.getenv("PLAYERS_P
       retry_delay = 5L,
       retry_times = 7L
     )
-  pfr_players <- attr(undercover_response, "response") |>
+  attr(undercover_response, "response") |>
     httr::content(as = "text") |>
-    data.table::fread(showProgress = FALSE) |>
+    .pfr_basis_parse()
+}
+
+.pfr_basis_parse <- function(text) {
+  data.table::fread(text = text, showProgress = FALSE, header = FALSE) |>
+    tibble::as_tibble() |>
     dplyr::select(
       pfr_id = V1, full_name = V2, years = V3, is_active = V4
     ) |>
-    dplyr::mutate_if(is.character, ~ dplyr::na_if(.x, "")) |>
+    dplyr::mutate(
+      dplyr::across(tidyselect::where(is.character), \(x) dplyr::na_if(x, "")),
+      years = as.character(years)
+    ) |>
     tidyr::separate_wider_delim(
       years,
       "-",
@@ -118,106 +140,170 @@ players_pfr_release <- function(players_pfr_full_rebuild = Sys.getenv("PLAYERS_P
     ) |>
     dplyr::mutate(
       full_name = nflreadr::clean_player_names(full_name),
-      rookie_season = as.integer(rookie_season)
+      rookie_season = suppressWarnings(as.integer(rookie_season)),
+      latest_season = suppressWarnings(as.integer(latest_season)),
+      is_active = as.integer(is_active)
     )
-  pfr_players
+}
+
+# Run all join steps on a basis table and return a one-to-one mapping.
+.pfr_match <- function(players_basis, pfr_basis,
+                       current_season = .current_season()) {
+  players_basis |>
+    dplyr::mutate(pfr_id = NA_character_, pfr_match_method = NA_character_) |>
+    .pfr_join(pfr_basis, by = "name_rookie_season", current_season = current_season) |>
+    .pfr_join(pfr_basis, by = "name", current_season = current_season) |>
+    .pfr_join(pfr_basis, by = "first_last", current_season = current_season) |>
+    remove_duplicated("pfr_id") |>
+    dplyr::select(gsis_id, pfr_id, pfr_match_method) |>
+    strip_nflverse_attributes() |>
+    tibble::as_tibble()
 }
 
 .pfr_join <- function(players_basis,
                       pfr_basis,
                       by = c("name_rookie_season", "name", "first_last"),
-                      verbose = getOption("players_pfr_join.verbose", TRUE)){
+                      verbose = getOption("players_pfr_join.verbose", TRUE),
+                      current_season = .current_season()){
 
   by <- rlang::arg_match(by)
+  if (!"pfr_match_method" %in% names(players_basis)) {
+    players_basis$pfr_match_method <- NA_character_
+  }
 
-  players_basis$join_name <- nflreadr::clean_player_names(
-    players_basis$display_name,
-    lowercase = TRUE
-  )
-  pfr_basis$join_name <- nflreadr::clean_player_names(
-    pfr_basis$full_name,
-    lowercase = TRUE
-  )
+  name_source <- if (by == "first_last") {
+    paste(players_basis$first_name, players_basis$last_name)
+  } else {
+    players_basis$display_name
+  }
+  players_basis$join_name <- nflreadr::clean_player_names(name_source, lowercase = TRUE)
 
   # WE HAVE TO AVOID MATCHING IDs THAT HAVE BEEN MATCHED IN PREVIOUS JOINS
   # THAT'S WHY WE UPDATE PFR_BASIS HERE TO LIST ONLY UNMATCHED PFR_IDs
-  # OTHERWISE WE COULD UNINTENTIONALLY CREATE DUPLICATES THAT WILL BE REMOVED
-  # LATER ON
-  pfr_basis <- pfr_basis |>
-    dplyr::filter(!pfr_id %in% players_basis$pfr_id)
-
-  if (by == "name_rookie_season"){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(rookie_season), !is.na(gsis_id), is.na(pfr_id)) |>
-      dplyr::select(join_name, rookie_season, gsis_id) |>
-      dplyr::left_join(
-        pfr_basis |> dplyr::select(pfr_id, join_name, rookie_season),
-        by = c("join_name", "rookie_season"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(pfr_id))
-
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by name and rookie season resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(pfr_basis))} \\
-        PFR player ID{?s}."
-      )
-    }
-  } else if (by == "name"){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(gsis_id), is.na(pfr_id)) |>
-      dplyr::select(join_name, gsis_id) |>
-      dplyr::left_join(
-        pfr_basis |> dplyr::select(pfr_id, join_name),
-        by = c("join_name"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(pfr_id))
-
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by name resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(pfr_basis))} \\
-        PFR player ID{?s}."
-      )
-    }
-  } else if (by == "first_last"){
-    players_basis$join_name <- nflreadr::clean_player_names(
-      paste(players_basis$first_name, players_basis$last_name),
-      lowercase = TRUE
+  pfr_candidates <- pfr_basis |>
+    dplyr::filter(!pfr_id %in% players_basis$pfr_id) |>
+    dplyr::transmute(
+      pfr_id,
+      join_name = nflreadr::clean_player_names(full_name, lowercase = TRUE),
+      pfr_rookie_season = rookie_season,
+      pfr_latest_season = latest_season,
+      pfr_is_active = is_active
     )
-    joined <- players_basis |>
-      dplyr::filter(!is.na(gsis_id), is.na(pfr_id)) |>
-      dplyr::select(join_name, gsis_id) |>
-      dplyr::left_join(
-        pfr_basis |> dplyr::select(pfr_id, join_name),
-        by = c("join_name"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(pfr_id))
 
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by (first last) resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(pfr_basis))} \\
-        PFR player ID{?s}."
+  joined <- players_basis |>
+    dplyr::filter(!is.na(gsis_id), is.na(pfr_id), !is.na(join_name)) |>
+    dplyr::select(join_name, gsis_id, rookie_season, last_season) |>
+    dplyr::inner_join(
+      pfr_candidates,
+      by = "join_name",
+      relationship = "many-to-many"
+    ) |>
+    dplyr::filter(
+      by != "name_rookie_season" |
+        dplyr::coalesce(rookie_season == pfr_rookie_season, FALSE)
+    ) |>
+    # THE ERA CHECK HAS TO RUN BEFORE AMBIGUITY CHECKS. OTHERWISE AN IMPLAUSIBLE
+    # NAMESAKE WOULD BLOCK THE CORRECT MATCH
+    dplyr::filter(
+      .pfr_plausible(
+        rookie_season = rookie_season,
+        last_season = last_season,
+        pfr_rookie_season = pfr_rookie_season,
+        pfr_latest_season = pfr_latest_season,
+        pfr_is_active = pfr_is_active,
+        current_season = current_season
       )
-    }
+    ) |>
+    # A MATCH IS ONLY VALID IF IT IS UNIQUE IN BOTH DIRECTIONS
+    remove_duplicated("gsis_id") |>
+    remove_duplicated("pfr_id")
+
+  if (isTRUE(verbose)){
+    cli::cli_alert_info(
+      "The join by {.val {by}} resolved \\
+      {cli::no(nrow(joined))}/{cli::no(nrow(pfr_candidates))} \\
+      PFR player ID{?s}."
+    )
   }
 
   id_vec <- joined$pfr_id |> rlang::set_names(joined$gsis_id)
 
   players_basis$join_name <- NULL
-  .pfr_fill_ids(players_basis, id_vec)
+  .pfr_fill_ids(players_basis, id_vec, method = by)
 }
 
-.pfr_fill_ids <- function(players_basis, id_vec){
+.pfr_fill_ids <- function(players_basis, id_vec, method = NA_character_){
+  if (!"pfr_match_method" %in% names(players_basis)) {
+    players_basis$pfr_match_method <- NA_character_
+  }
   players_basis |>
     dplyr::mutate(
-      pfr_id = dplyr::case_when(
-        is.na(pfr_id) ~ unname(id_vec[gsis_id]),
-        TRUE ~ pfr_id
+      fill = is.na(pfr_id) & gsis_id %in% names(id_vec),
+      pfr_id = dplyr::if_else(fill, unname(id_vec[gsis_id]), pfr_id),
+      pfr_match_method = dplyr::if_else(fill, method, pfr_match_method),
+      fill = NULL
+    )
+}
+
+# Do the seasons of a basis player and a PFR player overlap?
+# The basis starts in 1974 (first available roster). Players with an earlier
+# career have rookie_season 1974 in the basis but the overlap check still works
+# because their PFR career reaches into 1974.
+# Unknown PFR seasons pass the check unless PFR flags the player as active but
+# the basis player is gone for years.
+.pfr_plausible <- function(rookie_season,
+                           last_season,
+                           pfr_rookie_season,
+                           pfr_latest_season,
+                           pfr_is_active,
+                           current_season,
+                           tolerance = 2L) {
+  active <- pfr_is_active %in% 1L
+  pfr_end <- dplyr::coalesce(
+    pfr_latest_season,
+    dplyr::if_else(active, as.integer(current_season), pfr_rookie_season)
+  )
+  overlap <- pfr_rookie_season <= last_season + tolerance &
+    pfr_end >= rookie_season - tolerance
+  active_conflict <- active & !is.na(last_season) &
+    last_season < current_season - tolerance
+
+  dplyr::if_else(
+    is.na(pfr_rookie_season),
+    !active_conflict,
+    dplyr::coalesce(overlap, TRUE)
+  )
+}
+
+.pfr_check_previous <- function(previous, players_basis, pfr_basis,
+                                current_season = .current_season()) {
+  checked <- previous |>
+    dplyr::left_join(
+      players_basis |> dplyr::select(gsis_id, rookie_season, last_season),
+      by = "gsis_id"
+    ) |>
+    dplyr::left_join(
+      pfr_basis |>
+        dplyr::select(
+          id = pfr_id,
+          pfr_rookie_season = rookie_season,
+          pfr_latest_season = latest_season,
+          pfr_is_active = is_active
+        ) |>
+        dplyr::distinct(id, .keep_all = TRUE),
+      by = "id"
+    ) |>
+    dplyr::mutate(
+      plausible = .pfr_plausible(
+        rookie_season, last_season, pfr_rookie_season,
+        pfr_latest_season, pfr_is_active, current_season
       )
     )
+
+  dplyr::case_when(
+    !checked$gsis_id %in% players_basis$gsis_id ~ "gsis_not_in_basis",
+    !checked$id %in% pfr_basis$pfr_id ~ "id_not_in_source",
+    !checked$plausible ~ "implausible_era",
+    TRUE ~ NA_character_
+  )
 }

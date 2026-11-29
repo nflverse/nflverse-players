@@ -1,0 +1,97 @@
+# Posts the report of "Check Players Data" as a pull request comment and keeps
+# that comment up to date.
+#
+# Pull requests from forks only get a read-only token, so the check itself
+# can't comment. This workflow runs in the context of the base repository
+# after the check finished. It never checks out or runs code of the pull
+# request, it only reads the uploaded report as data:
+# - the pull request number is only trusted if the head commit of that pull
+#   request is the commit that was checked,
+# - the report is truncated and @mentions are neutralized.
+#
+# Note: workflow_run workflows only run from the default branch, i.e. changes
+# of this file take effect after they are merged.
+on:
+  workflow_run:
+    workflows: ["Check Players Data"]
+    types: [completed]
+
+name: Comment Players Data Check
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Download report
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: players-data-check
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: report
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+
+          pr=""
+          if [ -f report/pr_number ]; then
+            pr=$(tr -dc '0-9' < report/pr_number | head -c 10)
+          fi
+          if [ -z "$pr" ]; then
+            pr=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[0].number // empty' || true)
+          fi
+          if [ -z "$pr" ]; then
+            echo "No pull request found for $HEAD_SHA."
+            exit 0
+          fi
+
+          # The number comes from an artifact written by pull request code.
+          # Only comment if this pull request is at the checked commit (this
+          # also skips outdated runs).
+          pr_sha=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha || true)
+          if [ "$pr_sha" != "$HEAD_SHA" ]; then
+            echo "Pull request #$pr is at ${pr_sha:-unknown}, not at the checked commit $HEAD_SHA. Skipping."
+            exit 0
+          fi
+
+          marker='<!-- players-data-check -->'
+          {
+            echo "$marker"
+            if [ -f report/report.md ]; then
+              # zero width space after @ prevents mentions
+              head -c 60000 report/report.md | sed 's/@/@\xe2\x80\x8b/g'
+            else
+              echo "## Players data check"
+              echo
+              echo ":x: The check failed before it could write a report."
+            fi
+            echo
+            echo "<sub>[Workflow run]($RUN_URL) for commit ${HEAD_SHA:0:7}. This comment is updated on every push.</sub>"
+          } > comment.md
+
+          id=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
+            | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+            echo "Updated comment $id on #$pr."
+          else
+            gh api "repos/$REPO/issues/$pr/comments" -F body=@comment.md > /dev/null
+            echo "Commented on #$pr."
+          fi

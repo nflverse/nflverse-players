@@ -4,15 +4,12 @@
 \alias{players_espn_release}
 \title{Release Players ESPN ID Mapping}
 \usage{
-players_espn_release(
-  players_espn_full_rebuild = Sys.getenv("PLAYERS_ESPN_REBUILD", "false")
-)
+players_espn_release(mode = .id_mode("PLAYERS_ESPN_REBUILD"))
 }
 \arguments{
-\item{players_espn_full_rebuild}{If \code{FALSE} (the default), the function will
-load the players dataset using \code{players_download("full")} and fill only missing
-ESPN IDs. Otherwise, it will fill ESPN IDs of all players. Set the environment
-variable \code{"PLAYERS_ESPN_REBUILD"} to control the behavior.}
+\item{mode}{One of \code{"reconcile"} (the default) or \code{"rebuild"}. Defaults to
+\code{"rebuild"} if the environment variable \code{"PLAYERS_ESPN_REBUILD"} is
+\code{"true"}. See \code{\link[=players_pfr_release]{players_pfr_release()}} for details.}
 }
 \value{
 Returns the players ESPN dataset invisibly
@@ -22,15 +19,35 @@ This function loads ESPN player IDs and the players basis dataset
 (see \link{players_basis_release}) and tries to join as many ESPN IDs as possible.
 Currently the function tries to join by
 \itemize{
-\item{Full name and position}
+\item{Full name and date of birth}
+\item{Last name and date of birth}
+\item{Full name and jersey number}
+\item{Full name and weight}
+\item{First name and date of birth}
 \item{Full name}
 }
 Joining is done in the order given and the function cleans the names prior
-to joins with \code{\link[nflreadr:clean_player_names]{nflreadr::clean_player_names()}}.
-The function finishes by releasing a ESPN ID to GSIS ID mapping to the release
-tag \code{players_components} of the nflverse-players repo.
+to joins with \code{\link[nflreadr:clean_player_names]{nflreadr::clean_player_names()}}. Every candidate match must
+pass a plausibility check: if both sources list a date of birth, they must
+agree, and the ESPN date of birth must fit the seasons of the basis player.
+This prevents matching a player with an older or younger namesake.
 }
 \details{
+The function finishes by releasing a ESPN ID to GSIS ID mapping to the release
+tag \code{players_components} of the nflverse-players repo.
+
 The underlying join function prints messages of join status. You can suppress
 the messages by setting \code{options(players_espn_join.verbose = FALSE)}.
 }
+\section{Reconcile}{
+
+Previously released matches are re-checked with the same rules as fresh
+matches. They are dropped if the gsis_id isn't part of the basis data
+anymore, if the PFR ID doesn't exist in the source anymore, or if the
+seasons don't overlap. Fresh and previous matches are then merged so that
+every gsis_id and every PFR ID is used once at most. Stronger matches
+(name and rookie season) beat weaker matches (name only). On equal strength,
+previous matches win. The returned data carries a report of all changes in
+the attribute \code{"reconcile_report"}.
+}
+

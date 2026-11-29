@@ -1,0 +1,88 @@
+#' Compare Two Versions of Players Data
+#'
+#' Compares player IDs of two versions of a players table (e.g. the released
+#' `players_full` and the result of a dry run) and lists every difference.
+#' Use it to review the effect of code changes or a rebuild before anything
+#' gets released.
+#'
+#' @param old,new Data frames with the variable `gsis_id` and at least one of
+#'   the variables listed in `ids`.
+#' @param ids ID variables to compare. Variables missing in one of the tables
+#'   are skipped.
+#' @param context Variables of `new` (or `old` if a row is missing in `new`)
+#'   that are added to the output to make it easier to review changes.
+#'
+#' @return A tibble with one row per changed value and the variables
+#'   `gsis_id`, `id_type`, `old`, `new`, `change` (one of `"added"`,
+#'   `"removed"`, `"changed"`, `"new_player"`, `"dropped_player"`) and the
+#'   `context` variables.
+#' @export
+players_diff <- function(
+  old,
+  new,
+  ids = setdiff(validate_ids(), "gsis_id"),
+  context = c("display_name", "rookie_season", "last_season")
+) {
+  ids <- intersect(ids, intersect(names(old), names(new)))
+
+  long <- function(df) {
+    df |>
+      tibble::as_tibble() |>
+      .convert_ids() |>
+      dplyr::select("gsis_id", tidyselect::all_of(ids)) |>
+      dplyr::mutate(dplyr::across(tidyselect::all_of(ids), as.character)) |>
+      tidyr::pivot_longer(
+        tidyselect::all_of(ids),
+        names_to = "id_type",
+        values_to = "value"
+      ) |>
+      dplyr::mutate(value = dplyr::na_if(value, ""))
+  }
+
+  compared <- dplyr::full_join(
+    long(old),
+    long(new),
+    by = c("gsis_id", "id_type"),
+    suffix = c("_old", "_new")
+  ) |>
+    dplyr::mutate(
+      in_old = gsis_id %in% old$gsis_id,
+      in_new = gsis_id %in% new$gsis_id
+    ) |>
+    dplyr::filter(
+      !(is.na(value_old) & is.na(value_new)),
+      is.na(value_old) | is.na(value_new) | value_old != value_new
+    ) |>
+    dplyr::mutate(
+      change = dplyr::case_when(
+        !in_old ~ "new_player",
+        !in_new ~ "dropped_player",
+        is.na(value_old) ~ "added",
+        is.na(value_new) ~ "removed",
+        TRUE ~ "changed"
+      )
+    ) |>
+    dplyr::select(gsis_id, id_type, old = value_old, new = value_new, change)
+
+  context <- setdiff(context, "gsis_id")
+  ctx <- dplyr::bind_rows(
+    tibble::as_tibble(new) |>
+      dplyr::select("gsis_id", tidyselect::any_of(context)),
+    tibble::as_tibble(old) |>
+      dplyr::select("gsis_id", tidyselect::any_of(context))
+  ) |>
+    dplyr::distinct(gsis_id, .keep_all = TRUE)
+
+  compared |>
+    dplyr::left_join(ctx, by = "gsis_id") |>
+    dplyr::arrange(id_type, change, gsis_id)
+}
+
+#' @rdname players_diff
+#' @param diff Output of `players_diff()`.
+#' @export
+players_diff_summary <- function(diff) {
+  diff |>
+    dplyr::count(id_type, change) |>
+    tidyr::pivot_wider(names_from = change, values_from = n, values_fill = 0L)
+}

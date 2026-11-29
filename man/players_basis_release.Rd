@@ -4,11 +4,16 @@
 \alias{players_basis_release}
 \title{Release Players Basis File}
 \usage{
-players_basis_release(overwrite = !interactive())
+players_basis_release(overwrite = !interactive(), supplement_rosters = TRUE)
 }
 \arguments{
 \item{overwrite}{If \code{TRUE} overwrites all existing raw roster files in the
 directory \code{./build/raw_roster}.}
+
+\item{supplement_rosters}{If \code{TRUE} (the default), players that are listed
+in \code{\link[nflreadr:load_rosters]{nflreadr::load_rosters()}} but missing in the raw roster files are added.
+The raw roster files miss some players (mostly offseason and camp players),
+which means their IDs can't be matched and a namesake might get them instead.}
 }
 \value{
 Returns the players basis dataset invisibly

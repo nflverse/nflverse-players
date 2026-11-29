@@ -4,25 +4,47 @@
 \alias{players_build_dataset}
 \title{Release Full Players Dataset}
 \usage{
-players_build_dataset(release = FALSE)
+players_build_dataset(
+  release = FALSE,
+  old = NULL,
+  manual_ids = players_manual_ids_fetch(),
+  check = TRUE
+)
 }
 \arguments{
 \item{release}{If \code{TRUE}, the function will upload the full dataset to the
 release tag \code{players_components} of the nflverse-players and nflverse-data
-repos.}
+repos. Aborts without uploading anything if a check fails.}
+
+\item{old}{Released players data to compare with. If \code{NULL} and \code{release} is
+\code{TRUE}, the released dataset is downloaded. Aborts if it can't be loaded.}
+
+\item{manual_ids}{Manual overwrites, see \code{\link[=players_manual_ids_fetch]{players_manual_ids_fetch()}}.}
+
+\item{check}{If \code{FALSE}, skip \code{\link[=players_check]{players_check()}}. Only possible if \code{release}
+is \code{FALSE}.}
 }
 \value{
-The full players dataset invisibly
+The full players dataset invisibly. The check results are attached
+in the attribute \code{"players_check"}.
 }
 \description{
 Download all components of the players dataset and combine them to the full
-dataset. The function calls \code{\link[=players_validate]{players_validate()}} internally to make sure, clean
-data will be released.
+dataset. The function runs \code{\link[=players_check]{players_check()}} and compares the result with the
+released dataset. Nothing is released if a check fails.
 Currently, the following components will be joined:
 \itemize{
 \item{Basis data, containing basic player info and \code{gsis_id}}
 \item{PFR data, adding \code{pfr_id}}
+\item{ESPN data, adding \code{espn_id}}
 \item{OTC data, adding overthecap player IDs (\code{otc_id}) and \code{pff_id}}
-\item{Draft data, scraped from PFR and joined by \code{pfr_id}}
+\item{PFF data, adding \code{pff_position} and \code{pff_status}}
+\item{Draft data, joined by \code{esb_id} (2008+ drafts) or \code{pfr_id} (older
+drafts)}
+\item{NGS data, adding \code{nfl_id} and NGS player info}
 }
+}
+\details{
+Use \code{\link[=players_dry_run]{players_dry_run()}} to build the dataset with \code{release = TRUE} without
+uploading anything.
 }

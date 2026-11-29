@@ -7,3 +7,5 @@
 ^\.github$
 ^\.positai$
 ^\.claude$
+^PIPELINE\.md$
+^AGENTS\.md$

@@ -22,7 +22,7 @@ players_draft_release <- function(overwrite = !interactive()){
       esb_id = NULL
     )
 
-  nflversedata::nflverse_save(
+  .players_save(
     draft,
     file_name = "players_draft",
     nflverse_type = "Draft Data",
@@ -56,7 +56,7 @@ players_draft_release <- function(overwrite = !interactive()){
 #' @export
 .draft_release_season <- function(years){
   draft_dir <- file.path(getwd(), "build", "draft")
-  if (!dir.exists(draft_dir)) dir.create(draft_dir)
+  .ensure_dir(draft_dir)
 
   # returns "failed_{year}" if the scrape failed
   file_paths <- purrr::map_chr(
@@ -94,7 +94,7 @@ players_draft_release <- function(overwrite = !interactive()){
   }
   if (length(file_paths) == 0) return(invisible(FALSE))
 
-  nflversedata::nflverse_upload(
+  .players_upload(
     file_paths,
     tag = "draft",
     repo = "nflverse/nflverse-players"
@@ -162,6 +162,7 @@ players_draft_release <- function(overwrite = !interactive()){
 }
 
 .draft_query <- function(year) {
+  .check_private_package("nflapi")
   df <- nflapi::nflapi_draft_report(year = year)
   df |>
     dplyr::mutate(
@@ -196,65 +197,21 @@ players_draft_release <- function(overwrite = !interactive()){
 }
 
 .draft_download <- function(overwrite = !interactive()) {
-  to_load <- file.path(
-    "https://github.com/nflverse/nflverse-players/releases/download/draft",
-    paste0(
-      "draft_",
-      seq(1974, nflreadr::most_recent_season(roster = TRUE)),
-      ".rds"
-    ),
-    fsep = "/"
+  .download_release_files(
+    tag = "draft",
+    prefix = "draft_",
+    seasons = seq(1974, .current_season()),
+    dir = "draft",
+    overwrite = overwrite
   )
-
-  save_dir <- file.path(getwd(), "build", "draft")
-  if (!dir.exists(save_dir)) dir.create(save_dir)
-  save_to <- file.path(save_dir, basename(to_load))
-
-  succeeded <- character()
-  exists_locally <- character()
-
-  if (isFALSE(overwrite)){
-    exists <- file.exists(save_to)
-    initial_to_load <- to_load
-    initial_save_to <- save_to
-    to_load <- to_load[!exists]
-    save_to <- save_to[!exists]
-    cli::cli_alert_info("Going to skip {.url {basename(initial_to_load[exists])}} because the \\
-                        files exist locally and {.arg overwrite} is set to {.val FALSE}")
-    exists_locally <- initial_save_to[exists]
-  }
-
-  if (length(to_load)){
-    status <- curl::multi_download(to_load, save_to)
-
-    failed <- status[status$status_code != 200,]
-
-    if (nrow(failed) > 0){
-      cli::cli_alert_warning("Failed to download the following {cli::qty(nrow(failed))}file{?s}: {.url {failed$url}}")
-      deleted_failed <- file.remove(failed$destfile)
-    }
-
-    succeeded <- status$destfile[status$status_code == 200]
-
-  }
-  raw_files <- c(exists_locally, succeeded)
-
-  if (length(raw_files) == 0){
-    cli::cli_abort("No successful downloads and no local copies available. \\
-                   It doesn't make sense to continue at this point.")
-  }
-
-  raw_files
 }
 
-# This is used to decide wether or not we should try to srape draft data
-# First Day of draft is on a Thursday at the end of April. I was lazy and decided
-# to start April 23rd (this should be the earliest date?) and then run draft
-# scrapers for two weeks. Future will tell if this catches all draft dates.
-.draft_date_range <- function(){
-  sys_year <- Sys.Date() |> format("%Y")
-  first_day <- paste(sys_year, "04", "23", sep = "-") |> as.Date()
-  draft_range <- seq(first_day, first_day + 14, by = 1)
-  draft_range
+# This is used to decide wether or not we should try to scrape draft data.
+# The draft usually starts on a Thursday at the end of April, but it was as
+# late as May 8-10 (2014). We run the scrapers from April 20th to May 20th.
+.draft_date_range <- function(year = format(Sys.Date(), "%Y")){
+  first_day <- as.Date(paste(year, "04", "20", sep = "-"))
+  last_day <- as.Date(paste(year, "05", "20", sep = "-"))
+  seq(first_day, last_day, by = 1)
 }
 
