@@ -22,7 +22,15 @@ Currently, the following components will be joined:
 \itemize{
 \item{Basis data, containing basic player info and \code{gsis_id}}
 \item{PFR data, adding \code{pfr_id}}
+\item{ESPN data, adding \code{espn_id}}
 \item{OTC data, adding overthecap player IDs (\code{otc_id}) and \code{pff_id}}
-\item{Draft data, scraped from PFR and joined by \code{pfr_id}}
+\item{PFF data, adding \code{pff_position} and \code{pff_status}}
+\item{Draft data, joined by \code{esb_id} (2008+ drafts) or \code{pfr_id} (older
+drafts)}
+\item{NGS data, adding \code{nfl_id} and NGS player info}
 }
+}
+\details{
+Use \code{\link[=players_dry_run]{players_dry_run()}} to build the dataset with \code{release = TRUE} without
+uploading anything.
 }

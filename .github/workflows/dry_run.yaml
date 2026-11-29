@@ -1,0 +1,63 @@
+# End-to-end dry run of the players pipeline. Nothing is uploaded: the job has
+# no write token. It rebuilds the selected components and the full dataset
+# with real data, compares the result with the released data and uploads the
+# reports (and the dry-run data) as workflow artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: 'Components to rebuild, comma separated (basis, pfr, espn, otc, pff, draft, ngs). Others are loaded from the release.'
+        required: true
+        default: 'basis,pfr,espn'
+        type: string
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'R/**'
+      - 'inst/players_manual_overwrite.json'
+      - 'build/dry_run.R'
+      - '.github/workflows/dry_run.yaml'
+
+name: Dry Run Players Data
+
+permissions:
+  contents: read
+
+jobs:
+  dry_run:
+    # fork PRs have no access to secrets
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    container: ghcr.io/nflverse/r-runner:latest
+    env:
+      NFLVERSE_PLAYERS_DRY_RUN: build/dry_run
+      NFLVERSE_PLAYERS_DRY_RUN_STEPS: ${{ inputs.steps || 'basis,pfr,espn' }}
+    steps:
+      - id: read-token
+        uses: nflverse/actions/app-token@v1
+        with:
+          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
+          repositories: nflapi, nflverse-espn
+
+      - uses: nflverse/actions/setup@v1
+        with:
+          packages: nflverse/nflapi nflverse/nflverse-espn nflverse/nflverse-data nflverse/nflreadr nflverse/undercover
+          install-local: true
+          github-pat: ${{ steps.read-token.outputs.token }}
+
+      - name: Dry run
+        run: Rscript build/dry_run.R
+        env:
+          PLAYERS_PFR_BASE: ${{ secrets.PLAYERS_PFR_BASE }}
+          PLAYERS_OTC_PLAYERID_ENDPOINT: ${{ secrets.PLAYERS_OTC_PLAYERID_ENDPOINT }}
+          PLAYERS_OTC_API_KEY: ${{ secrets.PLAYERS_OTC_API_KEY }}
+          SCRAPEOPS_API_KEY: ${{ secrets.PLAYERS_SCRAPEOPS_API_KEY }}
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: players-dry-run
+          path: build/dry_run
+          retention-days: 14

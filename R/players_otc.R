@@ -36,13 +36,24 @@ players_otc_release <- function(players_otc_endpoint = Sys.getenv("PLAYERS_OTC_P
   players_otc <- resp |>
     httr2::resp_body_string() |>
     jsonlite::fromJSON() |>
-    dplyr::mutate_all(~replace(.x, .x %in% c("", 0), NA_character_)) |>
+    # ALL VARIABLES ARE IDS. WE STORE THEM AS CHARACTER AND TREAT "" AND 0 AS
+    # MISSING
+    dplyr::mutate(
+      dplyr::across(
+        tidyselect::everything(),
+        \(x) {
+          x <- as.character(x)
+          x[x %in% c("", "0")] <- NA_character_
+          x
+        }
+      )
+    ) |>
     dplyr::rename(
       gsis_it_id = gsis_id,
       gsis_id = gsis_player_id
     )
 
-  nflversedata::nflverse_save(
+  .players_save(
     players_otc,
     file_name = "players_otc",
     nflverse_type = "Players Overthecap Data",

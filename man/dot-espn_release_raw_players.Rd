@@ -9,6 +9,6 @@
 \description{
 This function releases raw ESPN players data to a release in the nflverse-players
 repo. It fetches one table with all available athletes from the ESPN API,
-compares the returned data with the currently saved data, updates exosting
+compares the returned data with the currently saved data, updates existing
 rows and inserts new rows as needed.
 }

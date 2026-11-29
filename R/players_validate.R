@@ -2,11 +2,11 @@
 #'
 #' Search for duplicated player IDs in a table and attach them to the input data.
 #' The function automatically loops over the player ID variable names
-#' `r cli::ansi_collapse(relevant_ids())` and searches for duplicated IDs in each
+#' `r cli::ansi_collapse(validate_ids())` and searches for duplicated IDs in each
 #' of these variables.
 #'
 #' @param data A data frame, tibble, or data.table consisting of player IDs.
-#' The variable names must be one of `r cli::ansi_collapse(relevant_ids())`.
+#' The variable names must be one of `r cli::ansi_collapse(validate_ids())`.
 #' @param verbose If `TRUE`, will print success messages and a summary.
 #'
 #' @seealso [players_validate_extract_duplicated()] to extract tables of
@@ -16,7 +16,7 @@
 #' @export
 players_validate <- function(data, verbose = FALSE){
   vars <- names(data)
-  vars <- vars[vars %in% relevant_ids()] |> sort()
+  vars <- vars[vars %in% validate_ids()] |> sort()
 
   for (check_id in vars) {
     mults <- identify_duplicated(data, check_id, verbose = FALSE)
@@ -46,12 +46,12 @@ players_validate <- function(data, verbose = FALSE){
 #'
 #' @param data A data frame that was checked with [players_validate]
 #' @param id ID to extract a table of duplicates. Must be one of
-#' `r cli::ansi_collapse(relevant_ids())`
+#' `r cli::ansi_collapse(validate_ids())`
 #'
 #' @return A table of duplicated IDs, sorted by value of `id`
 #' @export
 players_validate_extract_duplicated <- function(data,
-                                                id = relevant_ids()){
+                                                id = validate_ids()){
   if (!is_duplicated(data)){
     cli::cli_alert_warning("There is no duplicated data in attributes of \\
                            {.arg data}. Do you need to run \\

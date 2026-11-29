@@ -39,7 +39,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 
   data.table::setDF(ngs_players)
 
-  nflversedata::nflverse_save(
+  .players_save(
     ngs_players,
     file_name = "players_ngs",
     nflverse_type = "Players NGS Data",
@@ -63,7 +63,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 .ngs_release_raw_players <- function(seasons){
   # CREATE TEMPORARY DIRECTORY FOR NGS PLAYERS
   file_dir <- file.path("build", "raw_ngs")
-  if (!dir.exists(file_dir)) dir.create(file_dir)
+  .ensure_dir(file_dir)
 
   file_paths <- purrr::map_chr(
     seasons,
@@ -74,7 +74,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 
   file_paths <- stats::na.omit(file_paths)
 
-  nflversedata::nflverse_upload(
+  .players_upload(
     file_paths,
     tag = "raw_ngs",
     repo = "nflverse/nflverse-players"
@@ -84,55 +84,13 @@ players_ngs_release <- function(overwrite = !interactive()){
 }
 
 .ngs_download_raw_players <- function(overwrite = !interactive()) {
-  to_load <- file.path(
-    "https://github.com/nflverse/nflverse-players/releases/download/raw_ngs",
-    paste0(
-      "ngs_players_",
-      seq(2016, nflreadr::most_recent_season(roster = TRUE)),
-      ".rds"
-    ),
-    fsep = "/"
+  .download_release_files(
+    tag = "raw_ngs",
+    prefix = "ngs_players_",
+    seasons = seq(2016, nflreadr::most_recent_season(roster = TRUE)),
+    dir = "raw_ngs",
+    overwrite = overwrite
   )
-
-  save_dir <- file.path(getwd(), "build", "raw_ngs")
-  if (!dir.exists(save_dir)) dir.create(save_dir)
-  save_to <- file.path(save_dir, basename(to_load))
-
-  succeeded <- character()
-  exists_locally <- character()
-
-  if (isFALSE(overwrite)){
-    exists <- file.exists(save_to)
-    initial_to_load <- to_load
-    initial_save_to <- save_to
-    to_load <- to_load[!exists]
-    save_to <- save_to[!exists]
-    cli::cli_alert_info("Going to skip {.url {basename(initial_to_load[exists])}} because the \\
-                        files exist locally and {.arg overwrite} is set to {.val FALSE}")
-    exists_locally <- initial_save_to[exists]
-  }
-
-  if (length(to_load)){
-    status <- curl::multi_download(to_load, save_to)
-
-    failed <- status[status$status_code != 200,]
-
-    if (nrow(failed) > 0){
-      cli::cli_alert_warning("Failed to download the following {cli::qty(nrow(failed))}file{?s}: {.url {failed$url}}")
-      deleted_failed <- file.remove(failed$destfile)
-    }
-
-    succeeded <- status$destfile[status$status_code == 200]
-
-  }
-  raw_files <- c(exists_locally, succeeded)
-
-  if (length(raw_files) == 0){
-    cli::cli_abort("No successful downloads and no local copies available. \\
-                   It doesn't make sense to continue at this point.")
-  }
-
-  raw_files
 }
 
 .ngs_save_raw_players <- function(season, file_dir){

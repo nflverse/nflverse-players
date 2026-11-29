@@ -19,6 +19,7 @@
 players_manual_overwrite <- function(players_df,
                                      manual_ids = players_manual_ids_fetch(),
                                      ids_to_replace = overwrite_ids()){
+  manual_ids <- .translate_manual_keys(manual_ids, players_df)
   for (id_name in ids_to_replace) {
     if (!id_name %in% names(players_df)) next
     original <- players_df[[id_name]] |> rlang::set_names(players_df[["gsis_id"]])
@@ -183,3 +184,23 @@ overwrite <- function(original_vec, replacement_vec){
 }
 
 overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
+
+# Players without gsis_id are listed with their esb_id as placeholder gsis_id.
+# Once the NFL assigns a gsis_id, manual entries keyed by the placeholder would
+# be lost. We move them to the new gsis_id, unless the new gsis_id has its own
+# manual entry (which wins).
+.translate_manual_keys <- function(manual_ids, players_df) {
+  if (!all(c("gsis_id", "esb_id") %in% names(players_df))) return(manual_ids)
+  translated <- .translate_placeholder_gsis(manual_ids$gsis_id, players_df)
+  moved <- translated != manual_ids$gsis_id
+  conflict <- moved & translated %in% manual_ids$gsis_id
+  if (any(moved & !conflict)) {
+    cli::cli_alert_info(
+      "Applying {sum(moved & !conflict)} manual entr{?y/ies} keyed by a \\
+      placeholder gsis_id to the player's new gsis_id: \\
+      {.val {manual_ids$gsis_id[moved & !conflict]}}"
+    )
+  }
+  manual_ids$gsis_id[moved & !conflict] <- translated[moved & !conflict]
+  manual_ids
+}

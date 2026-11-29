@@ -29,12 +29,48 @@ The main functions of this package are
 - `players_pff_release()`  : release pff players data (joinable through pff_id)
 - `players_pfr_release()`  : create and release pfr player IDs (joinable through gsis_id)
 - `players_espn_release()` : create and release espn player IDs (joinable through gsis_id)
-- `players_validate()`     : dataset check that searches for duplicated IDs
+- `players_ngs_release()`  : release NGS player data (adding nfl_id)
+- `players_validate()`     : dataset check that searches for duplicated IDs (incl. esb_id and smart_id)
 - `players_download()`     : download components from the `players_components` release tag of this repo
+- `players_dry_run()`      : run any of the above without uploading anything
+- `players_diff()`         : compare two versions of the players data
 
 Basis, draft, otc, pfr, and espn data are released to the `players_components` release 
 tag of this repo. Data updates automatically over night (draft data only in the 
 days around the draft).
+
+## How PFR and ESPN IDs are Matched
+
+PFR and ESPN IDs are matched by name and further variables (rookie season,
+date of birth, jersey, weight). Every candidate match has to pass a
+plausibility check, so a player can't get the ID of a namesake from another
+era:
+
+- PFR: the seasons in the basis data and on PFR must overlap.
+- ESPN: dates of birth must not conflict and must fit the player's seasons. An
+active ESPN rookie can't be a player who has been gone for years.
+
+The daily workflow **reconciles** the mappings: it matches all players from
+scratch and merges the result with the previously released mapping. Previous
+matches are kept unless they fail the plausibility check, their ID is gone from
+the source, or a stronger match claims the ID. IDs that the manual overwrite
+file assigns to a player are never matched to another player. Each run prints
+a report of all changes. A full rebuild that drops previous matches is
+available with `mode = "rebuild"` or the workflow input `id_rebuild`.
+
+## Checking Changes Without Uploading
+
+Every upload of this package goes through one function that respects
+dry-run mode. Run the complete pipeline locally with
+
+``` r
+# writes everything to build/dry_run and compares with the released data
+source("build/dry_run.R")
+```
+
+or wrap any code in `players_dry_run()`. The workflow "Dry Run Players Data"
+does the same on GitHub (on pull requests that touch R code or the manual
+overwrite file, and on demand) and uploads the reports as artifact.
 
 Since the workflows can't be perfect, there will always be mismatches or missing 
 IDs. The package provides a solution for this problem. The ultimate source of truth 

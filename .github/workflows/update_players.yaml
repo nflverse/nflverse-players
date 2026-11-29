@@ -14,6 +14,11 @@ on:
         required: true
         default: false
         type: boolean
+      id_rebuild:
+        description: 'Rebuild PFR and ESPN mappings from scratch instead of reconciling with previous matches (drops matches the current logic cannot reproduce)'
+        required: true
+        default: false
+        type: boolean
 
 name: Update Players Data
 
@@ -88,11 +93,60 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        type: ["basis", "pfr", "otc", "pff", "draft", "espn", "ngs"]
+        type: ["basis", "otc", "pff", "draft", "ngs"]
     env:
       NFLVERSE_UPDATE_TYPE: ${{ matrix.type }}
-      PLAYERS_ESPN_REBUILD: ${{ inputs.full_rebuild || false }}
-      PLAYERS_PFR_REBUILD: ${{ inputs.full_rebuild || false }}
+      NFLVERSE.UPLOAD.QUIET: false
+    steps:
+      - id: read-token
+        uses: nflverse/actions/app-token@v1
+        with:
+          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
+          repositories: nflapi, nflverse-espn
+
+      - uses: nflverse/actions/setup@v1
+        with:
+          packages: nflverse/nflapi nflverse/nflverse-espn nflverse/nflverse-data nflverse/nflreadr nflverse/undercover
+          install-local: true
+          github-pat: ${{ steps.read-token.outputs.token }}
+
+      # write access to this repo's releases only
+      - id: upload-token
+        uses: nflverse/actions/app-token@v1
+        with:
+          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
+          contents: write
+
+      - name: Release ${{ matrix.type }}
+        run: Rscript -e 'source("build/01_update_components.R")'
+        env:
+          # used by the gh cli for release uploads
+          GH_TOKEN: ${{ steps.upload-token.outputs.token }}
+          PLAYERS_PFR_BASE: ${{ secrets.PLAYERS_PFR_BASE }}
+          PLAYERS_OTC_PLAYERID_ENDPOINT: ${{ secrets.PLAYERS_OTC_PLAYERID_ENDPOINT }}
+          PLAYERS_OTC_API_KEY: ${{ secrets.PLAYERS_OTC_API_KEY }}
+          SCRAPEOPS_API_KEY: ${{ secrets.PLAYERS_SCRAPEOPS_API_KEY }}
+
+  # PFR and ESPN mappings are matched against the basis data. They have to
+  # run after the basis job, otherwise they use yesterday's basis and new
+  # players can't be matched (or their IDs are matched to namesakes).
+  update_mappings:
+    needs: [update_components]
+    # run even if an unrelated component (e.g. otc) failed
+    if: ${{ !cancelled() }}
+    name: Update ${{ matrix.type }} mapping
+    runs-on: ubuntu-latest
+    container: ghcr.io/nflverse/r-runner:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ["pfr", "espn"]
+    env:
+      NFLVERSE_UPDATE_TYPE: ${{ matrix.type }}
+      PLAYERS_ESPN_REBUILD: ${{ inputs.id_rebuild || false }}
+      PLAYERS_PFR_REBUILD: ${{ inputs.id_rebuild || false }}
       NFLVERSE.UPLOAD.QUIET: false
     steps:
       - id: read-token
@@ -127,7 +181,7 @@ jobs:
           SCRAPEOPS_API_KEY: ${{ secrets.PLAYERS_SCRAPEOPS_API_KEY }}
 
   build_dataset:
-    needs: [update_components]
+    needs: [update_components, update_mappings]
     name: Build Full Dataset
     runs-on: ubuntu-latest
     container: ghcr.io/nflverse/r-runner:latest
