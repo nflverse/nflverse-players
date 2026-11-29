@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions of the workflows up to date. R packages are not
+# supported by Dependabot.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # wait a week before proposing a new release (supply chain)
+    cooldown:
+      default-days: 7
+    # one pull request, so e.g. upload-artifact and download-artifact are
+    # bumped together
+    groups:
+      actions:
+        patterns: ["*"]
