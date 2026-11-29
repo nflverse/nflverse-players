@@ -36,39 +36,28 @@ jobs:
     # the name of the required status check in branch protection
     name: Check players data
     runs-on: ubuntu-latest
+    # R and the packages come with the image. The setup action only installs
+    # hard dependencies (never the private suggested nflapi and
+    # nflverse.espn) and uses the read-only github.token, so it works on
+    # pull requests from forks.
+    container: ghcr.io/nflverse/r-runner:latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: nflverse/actions/setup@v1
         with:
+          install-local: true
           # the base branch provides the base version of the manual
           # overwrite file
           fetch-depth: 0
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        env:
-          GITHUB_PAT: ${{ github.token }}
-        with:
-          # nflapi and nflverse.espn are private and only suggested
-          dependencies: '"hard"'
-          extra-packages: local::.
-          # the pandoc check of setup-r-dependencies resolves all
-          # dependencies (incl. the private suggested packages), no matter
-          # what `dependencies` says. We don't need pandoc.
-          install-pandoc: false
-
-      - name: Base version of the manual overwrite file
+      # $RUNNER_TEMP, not runner.temp: in a container job, runner.temp is
+      # the path on the host
+      - name: Check data
         run: |
-          git show "origin/${BASE_REF}:inst/players_manual_overwrite.json" > "$RUNNER_TEMP/base.json" || rm -f "$RUNNER_TEMP/base.json"
+          base_json="$RUNNER_TEMP/base.json"
+          git show "origin/${BASE_REF}:inst/players_manual_overwrite.json" > "$base_json" || rm -f "$base_json"
+          PLAYERS_BASE_JSON="$base_json" Rscript build/pr_check.R
         env:
           BASE_REF: ${{ github.base_ref || 'master' }}
-
-      - name: Check data
-        run: Rscript build/pr_check.R
-        env:
-          PLAYERS_BASE_JSON: ${{ runner.temp }}/base.json
 
       # pr_comment.yaml needs the pull request number. It verifies the number
       # because code of the pull request could change it.

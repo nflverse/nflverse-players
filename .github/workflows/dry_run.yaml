@@ -61,7 +61,7 @@ jobs:
       - name: Verify the reviewed commit
         if: inputs.pr != ''
         env:
-          GITHUB_PAT: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr }}
           SHA: ${{ inputs.sha }}
@@ -70,7 +70,7 @@ jobs:
             echo "::error::Input sha must be the full SHA of the reviewed commit."
             exit 1
           fi
-          head=$(Rscript -e 'cat(gh::gh("/repos/{repo}/pulls/{pr}", repo = Sys.getenv("REPO"), pr = Sys.getenv("PR"))$head$sha)')
+          head=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
           if [ "$head" != "$SHA" ]; then
             echo "::error::Pull request #$PR is at $head, not at the reviewed commit $SHA. Review the new commits and start the run again."
             exit 1

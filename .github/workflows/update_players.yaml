@@ -33,6 +33,12 @@ name: Update Players Data
 permissions:
   contents: read
 
+# A manual run must not overlap the nightly run: both upload the same files
+# and the mappings reconcile with the previously released mapping.
+concurrency:
+  group: update-players
+  cancel-in-progress: false
+
 # Releases abort if they drop or change more than this share of players/IDs
 env:
   PLAYERS_MAX_CHANGE_SHARE: ${{ inputs.max_change_share || '0.05' }}
@@ -61,7 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         season: ${{ fromJson(needs.update_setup.outputs.seasons) }}
-        type: ["roster", "raw_draft", "raw_pff", "raw_espn", "raw_ngs"]
+        # raw_espn doesn't depend on the season, see update_raw_espn
+        type: ["roster", "raw_draft", "raw_pff", "raw_ngs"]
     env:
       NFLVERSE_UPDATE_SEASON: ${{ matrix.season }}
       NFLVERSE_UPDATE_TYPE: ${{ matrix.type }}
@@ -94,8 +101,48 @@ jobs:
           # used by the gh cli for release uploads
           GH_TOKEN: ${{ steps.upload-token.outputs.token }}
 
+  # ESPN returns all athletes at once. One job, not one per season (a full
+  # rebuild would upsert and upload the same file once per season).
+  update_raw_espn:
+    name: Update raw_espn data
+    runs-on: ubuntu-latest
+    container: ghcr.io/nflverse/r-runner:latest
+    env:
+      NFLVERSE_UPDATE_TYPE: raw_espn
+      NFLVERSE.UPLOAD.QUIET: false
+    steps:
+      - id: read-token
+        uses: nflverse/actions/app-token@v1
+        with:
+          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
+          repositories: nflapi, nflverse-espn
+
+      - uses: nflverse/actions/setup@v1
+        with:
+          packages: nflverse/nflapi nflverse/nflverse-espn nflverse/nflverse-data nflverse/nflreadr nflverse/undercover
+          install-local: true
+          github-pat: ${{ steps.read-token.outputs.token }}
+
+      # write access to this repo's releases only
+      - id: upload-token
+        uses: nflverse/actions/app-token@v1
+        with:
+          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
+          contents: write
+
+      - name: Release raw_espn
+        run: Rscript -e 'source("build/00_update_season_data.R")'
+        env:
+          # used by the gh cli for release uploads
+          GH_TOKEN: ${{ steps.upload-token.outputs.token }}
+
   update_components:
-    needs: [update_setup, update_season_data]
+    needs: [update_setup, update_season_data, update_raw_espn]
+    # A failed raw data job (e.g. one season) leaves the previous raw files in
+    # place. The basis release gate catches broken results.
+    if: ${{ !cancelled() }}
     name: Update ${{ matrix.type }} data
     runs-on: ubuntu-latest
     container: ghcr.io/nflverse/r-runner:latest
@@ -191,6 +238,10 @@ jobs:
 
   build_dataset:
     needs: [update_components, update_mappings]
+    # A failed component (e.g. the OTC API is down) keeps its previous
+    # release. players_build_dataset() refuses to release broken data, so
+    # one failed job doesn't have to stop the whole release.
+    if: ${{ !cancelled() }}
     name: Build Full Dataset
     runs-on: ubuntu-latest
     container: ghcr.io/nflverse/r-runner:latest
