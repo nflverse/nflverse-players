@@ -98,20 +98,30 @@ gsis_id, so newer IDs are at the top!**
 
 ### Data Quality Checks
 
-The quality of the data has top priority, which is why we use package tests to look 
-for problems that may have been caused by your changes. Duplicated IDs are the 
-biggest problem. There are two ways how your PR could introduce duplicated 
-IDs:
+The quality of the data has top priority. Every pull request runs the workflow
+"Check Players Data". It builds the full players dataset with your changes,
+checks it, and writes a report to the summary page of the workflow run (click
+"Details" next to the check, then "Summary"). The report lists
 
-1. The IDs you have added are already in the manual overwrite json file, so
-the file itself contains duplicates.
+- the result of every check,
+- every ID that your changes of the manual overwrite file change, with the
+  player's name, so you can verify that you changed what you wanted to change,
+- a summary of all differences to the released dataset.
 
-2. The IDs you have added create duplicates in the full players dataset after
-applying the manual overwrite - this means that you have added an ID that is 
-already connected to another player.
+The check fails if your changes introduce a problem, e.g.
 
-Your pull request will trigger the tests - if they fail, we will help you resolve
-the issues!
+1. an ID that is already connected to another player (duplicated IDs),
+2. the same ID assigned to more than one player in the manual overwrite file,
+3. an ID with an invalid format (e.g. an ESPN ID in the `pfr_id` field, or a
+   URL instead of an ID),
+4. an entry that has no effect.
+
+Problems that already existed before your pull request are reported as warnings
+and don't fail the check. If a check fails, we will help you resolve the issues!
+
+Pull requests that change the matching code are additionally tested with the
+complete pipeline (this needs access to our data sources). For pull requests
+from forks, a maintainer starts that test after reviewing the code.
 
 ### Review Process
 

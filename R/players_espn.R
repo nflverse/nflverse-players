@@ -4,11 +4,19 @@
 #' (see [players_basis_release]) and tries to join as many ESPN IDs as possible.
 #' Currently the function tries to join by
 #' \itemize{
-#'  \item{Full name and position}
+#'  \item{Full name and date of birth}
+#'  \item{Last name and date of birth}
+#'  \item{Full name and jersey number}
+#'  \item{Full name and weight}
+#'  \item{First name and date of birth}
 #'  \item{Full name}
 #' }
 #' Joining is done in the order given and the function cleans the names prior
-#' to joins with [nflreadr::clean_player_names()].
+#' to joins with [nflreadr::clean_player_names()]. Every candidate match must
+#' pass a plausibility check: if both sources list a date of birth, they must
+#' agree, and the ESPN date of birth must fit the seasons of the basis player.
+#' This prevents matching a player with an older or younger namesake.
+#'
 #' The function finishes by releasing a ESPN ID to GSIS ID mapping to the release
 #' tag `players_components` of the nflverse-players repo.
 #'
@@ -16,70 +24,59 @@
 #' The underlying join function prints messages of join status. You can suppress
 #' the messages by setting `options(players_espn_join.verbose = FALSE)`.
 #'
-#' @param players_espn_full_rebuild If `FALSE` (the default), the function will
-#' load the players dataset using `players_download("full")` and fill only missing
-#' ESPN IDs. Otherwise, it will fill ESPN IDs of all players. Set the environment
-#' variable `"PLAYERS_ESPN_REBUILD"` to control the behavior.
+#' @param mode One of `"reconcile"` (the default) or `"rebuild"`. Defaults to
+#'   `"rebuild"` if the environment variable `"PLAYERS_ESPN_REBUILD"` is
+#'   `"true"`. See [players_pfr_release()] for details.
+#'
+#' @inheritSection players_pfr_release Reconcile
 #'
 #' @return Returns the players ESPN dataset invisibly
 #' @export
-players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS_ESPN_REBUILD", "false")){
-  # IN CASE OF A FULL REBUILD, WE TRY TO JOIN IDs TO ALL PLAYERS, ALSO THE ONES
-  # WHERE WE ALREADY HAVE ESPN IDs FROM A FORMER JOIN
-  espn_full_rebuild <- as.logical(players_espn_full_rebuild)
+players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
+  mode <- rlang::arg_match(mode, c("reconcile", "rebuild"))
 
-  # LOAD ESPN ID SOURCE. WE CLEAN IDS AS THE ID SYSTEM AT ESPN CHANGED AROUND 2007
-  espn_basis <- .espn_basis_load() |>
-    .espn_clean_basis() |>
+  # LOAD ESPN ID SOURCE. WE CLEAN IDS BECAUSE ESPN LISTS SOME PLAYERS WITH
+  # MULTIPLE IDS
+  espn_raw <- .espn_basis_load() |>
     dplyr::mutate(espn_id = as.character(espn_id))
+  espn_basis <- .espn_clean_basis(espn_raw)
 
-  # LOAD PLAYERS BASIS WHERE WE WANT TO JOIN ESPN IDs TO.
-  if (isTRUE(espn_full_rebuild)){
-    # THE PLAYERS BASIS HAS NO ESPN ID VARIABLE. WE DEFINE IT AND THEN TRY MUTIPLE
-    # JOINS TO FILL AS MANY IDs AS POSSIBLE
-    players_basis <- players_download("basis") |>
-      dplyr::mutate(espn_id = NA_character_)
-  } else if (isFALSE(espn_full_rebuild)){
-    # IF WE DON'T DO A FULL ESPN REBUILD, WE LOAD THE FULL PLAYERS DATASET
-    # AND TRY TO FILL NA ESPN IDs ONLY
-    # WE HAVE TO USE THE FULL DATASET WHERE NO OVERWITRES HAVE BEEN PERFORMED
-    # OTHERWISE `players_manual_ids_clean()` WILL MARK OVERWRITES AS OBSOLETE!
-    players_basis <- players_download("no_overwrites")
-  }
-
-  # IF BASIS DATA CONTAINS MANUAL OVERWITRES, players_manual_ids_clean()`
-  # WILL MARK OVERWRITES AS OBSOLETE. THIS CAN'T HAPPEN AS WE WOULD LOSE USEFUL
-  # MANUAL OVERWRITE DATA. THE ABOVE BLOCK SHOULD CATCH THIS BUT WE DOULBE CHECK
-  # HERE TO AVOID THIS PROBLEM THROUGH POTENTIAL FUTURE CODE CHANGES.
+  players_basis <- players_download("basis")
   if (!is.null(attr(players_basis, "manual_overwrite"))) {
     cli::cli_abort("Your basis data contains manual overwrites. \\
                    This messes up the complete logic. Please fix.")
   }
 
-  # NOW FILL IDs WITH MULTIPLE JOINS
-  players_espn <- players_basis |>
-    .espn_join(espn_basis, by = "full_name_dob") |>
-    .espn_join(espn_basis, by = "last_name_dob") |>
-    .espn_join(espn_basis, by = "full_name_jersey") |>
-    .espn_join(espn_basis, by = "full_name_weight") |>
-    .espn_join(espn_basis, by = "first_name_dob") |>
-    .espn_join(espn_basis, by = "full_name") |>
-    remove_duplicated("espn_id") |>
-    strip_nflverse_attributes() |>
-    tibble::as_tibble()
+  fresh <- .espn_match(players_basis, espn_basis)
 
-  # ONLY FOR DEV WORK
-  # THESE ARE THE ROWS IN espn_basis WHERE NO MATCH WITH players_basis WAS POSSIBLE
-  # AT THE TIME OF DEVELOPMENT 3085 espn_ids WERE UNRESOLVED, 26 OF THEM LISTED
-  # AS "ACTIVE", ROUGHLY 0.8%
-  unresolved <- espn_basis |> dplyr::filter(!espn_id %in% players_espn$espn_id)
+  previous <- .previous_mapping(
+    "espn",
+    "espn_id",
+    "espn_match_method",
+    players_basis,
+    required = mode == "reconcile"
+  )
+  # .espn_clean_basis() drops duplicated ESPN IDs on purpose. Previous matches
+  # to those IDs are dropped as "id_not_in_source", so we check coverage
+  # against the raw ESPN data.
+  .check_source_coverage(previous$id, espn_raw$espn_id, "ESPN")
+  previous$drop_reason <- .espn_check_previous(previous, players_basis, espn_basis)
 
-  # THE MAPPING REALLY ONLY LISTS GSIS ID AND ESPN ID
-  espn_mapping <- players_espn |>
-    dplyr::filter(!is.na(espn_id)) |>
-    dplyr::select(gsis_id, espn_id)
+  reconciled <- .reconcile_ids(
+    fresh = fresh |> dplyr::select(gsis_id, id = espn_id, method = espn_match_method),
+    previous = previous,
+    keep_previous = mode == "reconcile",
+    reserved = .manual_reserved_ids("espn_id", players_basis)
+  )
+  .reconcile_report_summary(reconciled$report, "ESPN")
+  .save_reconcile_report(reconciled$report, "espn")
+  .check_reconcile_changes(reconciled$report, "ESPN")
 
-  nflversedata::nflverse_save(
+  # THE MAPPING REALLY ONLY LISTS GSIS ID AND ESPN ID (AND HOW THEY WERE MATCHED)
+  espn_mapping <- reconciled$mapping |>
+    dplyr::select(gsis_id, espn_id = id, espn_match_method = method)
+
+  .players_save(
     espn_mapping,
     file_name = "players_espn",
     nflverse_type = "Players ESPN Mapping",
@@ -88,7 +85,8 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
     repo = "nflverse/nflverse-players"
   )
 
-  invisible(players_espn)
+  attr(espn_mapping, "reconcile_report") <- reconciled$report
+  invisible(espn_mapping)
 }
 
 # Raw ESPN Players Data (no joins) ----------------------------------------
@@ -97,11 +95,12 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
 #'
 #' This function releases raw ESPN players data to a release in the nflverse-players
 #' repo. It fetches one table with all available athletes from the ESPN API,
-#' compares the returned data with the currently saved data, updates exosting
+#' compares the returned data with the currently saved data, updates existing
 #' rows and inserts new rows as needed.
 #'
 #' @export
 .espn_release_raw_players <- function(){
+  .check_private_package("nflverse.espn")
   cli::cli_progress_step("Query ESPN players data")
   resp <- tryCatch(
     nflverse.espn::espn_athletes(),
@@ -115,21 +114,7 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
     return(invisible(FALSE))
   }
 
-  # THIS IS ONE BIG TABLE LISTING ABOUT 20K PLAYERS AT THE TIME OF WRITING THE
-  # CODE (AUGUST 2025).
-  new_players_espn <- resp |>
-    # WE REALLY DON'T NEED THOSE IDS
-    dplyr::mutate(uid = NULL, guid = NULL) |>
-    # THE RESPONSE INCLUDES SOME NON PLAYER ROWS WE DON'T NEED
-    dplyr::filter(!grepl("\\[|\\]|Team", display_name, perl = TRUE)) |>
-    # WE WANT TO JOIN BY DATE OF BIRTH AND MAKE SURE WE HAVE IT AS A DATE OBJECT
-    dplyr::mutate(
-      dob = as.Date(date_of_birth),
-      # API STARTED TO RETURN SLUG IN 2026. WE DON't NEED IT AND IT BREAKS
-      # ROWS_UPSERT
-      slug = NULL
-    ) |>
-    as.data.frame()
+  new_players_espn <- .espn_prepare_raw(resp)
 
   cli::cli_progress_step("Download latest data and compare with new data")
 
@@ -147,24 +132,19 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
     return(invisible(FALSE))
   }
 
-  if (identical(current_players_espn, new_players_espn)){
+  to_release <- .espn_upsert_raw(current_players_espn, new_players_espn)
+
+  if (identical(to_release, current_players_espn)){
     cli::cli_progress_done()
     cli::cli_alert_info("No new data. Exit without upload.")
     return(invisible(FALSE))
   }
 
-  # UPSERT
-  # UPDATES EXISTING ROWS IN `current_players_espn` AND
-  # INSERTS NEW ROWS IN `new_players_espn` THAT DON'T EXIST IN `current_players_espn`
-  to_release <- dplyr::rows_upsert(
-    current_players_espn, new_players_espn, by = "espn_id"
-  )
-
   # NOTE:
-  # THIS IS RAW DATA. ESPN CHANGED THEIR ID SYSTEM AROUND 2007 WHICH MEANS THERE
-  # ARE PLAYERS LISTED WITH TWO DIFFERENT IDS. WE TAKE CARE ABOUT THESE CASES IN
-  # `.espn_clean_basis` TO BE ABLE TO LEAVE RAW DATA AS IS.
-  nflversedata::nflverse_save(
+  # THIS IS RAW DATA. ESPN LISTS SOME PLAYERS WITH MULTIPLE IDS.
+  # WE TAKE CARE ABOUT THESE CASES IN `.espn_clean_basis` TO BE ABLE TO LEAVE
+  # RAW DATA AS IS.
+  .players_save(
     to_release,
     file_name = "espn_players_basis",
     nflverse_type = "Raw Players ESPN Data",
@@ -176,6 +156,32 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
   invisible(TRUE)
 }
 
+.espn_prepare_raw <- function(resp) {
+  resp |>
+    # WE REALLY DON'T NEED THOSE IDS
+    dplyr::select(-tidyselect::any_of(c("uid", "guid", "slug"))) |>
+    # THE RESPONSE INCLUDES SOME NON PLAYER ROWS WE DON'T NEED
+    dplyr::filter(!grepl("\\[|\\]|Team", display_name, perl = TRUE)) |>
+    # WE WANT TO JOIN BY DATE OF BIRTH AND MAKE SURE WE HAVE IT AS A DATE OBJECT
+    dplyr::mutate(dob = as.Date(date_of_birth)) |>
+    dplyr::distinct(espn_id, .keep_all = TRUE) |>
+    as.data.frame()
+}
+
+# UPSERT
+# UPDATES EXISTING ROWS IN `current` AND INSERTS NEW ROWS IN `new` THAT DON'T
+# EXIST IN `current`. NEW COLUMNS RETURNED BY THE API (LIKE `slug` IN 2026)
+# WOULD BREAK `rows_upsert()`, SO WE DROP THEM WITH A MESSAGE.
+.espn_upsert_raw <- function(current, new) {
+  new_cols <- setdiff(names(new), names(current))
+  if (length(new_cols) > 0) {
+    cli::cli_alert_warning(
+      "ESPN returned new variable{?s} {.val {new_cols}}. Dropping {?it/them}."
+    )
+  }
+  new <- new[, intersect(names(new), names(current)), drop = FALSE]
+  dplyr::rows_upsert(current, new, by = "espn_id")
+}
 
 # Join ESPN Players Data --------------------------------------------------
 
@@ -185,145 +191,237 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
   )
 }
 
+# Run all join steps on a basis table and return a one-to-one mapping.
+.espn_match <- function(players_basis, espn_basis,
+                        current_season = .current_season()) {
+  players_basis |>
+    dplyr::mutate(espn_id = NA_character_, espn_match_method = NA_character_) |>
+    .espn_join(espn_basis, by = "full_name_dob", current_season = current_season) |>
+    .espn_join(espn_basis, by = "last_name_dob", current_season = current_season) |>
+    .espn_join(espn_basis, by = "full_name_jersey", current_season = current_season) |>
+    .espn_join(espn_basis, by = "full_name_weight", current_season = current_season) |>
+    .espn_join(espn_basis, by = "first_name_dob", current_season = current_season) |>
+    .espn_join(espn_basis, by = "full_name", current_season = current_season) |>
+    remove_duplicated("espn_id") |>
+    dplyr::select(gsis_id, espn_id, espn_match_method) |>
+    strip_nflverse_attributes() |>
+    tibble::as_tibble()
+}
+
 .espn_join <- function(players_basis,
                        espn_basis,
                        by = c("full_name_dob", "last_name_dob", "full_name_jersey","first_name_dob", "full_name_weight", "full_name"),
-                       verbose = getOption("players_espn_join.verbose", TRUE)){
+                       verbose = getOption("players_espn_join.verbose", TRUE),
+                       current_season = .current_season()){
 
   by <- rlang::arg_match(by)
+  if (!"espn_match_method" %in% names(players_basis)) {
+    players_basis$espn_match_method <- NA_character_
+  }
 
-  players_basis$join_name <- nflreadr::clean_player_names(
-    if (by %in% c("last_name_dob")) {
-      players_basis$last_name
-    } else if (by %in% c("first_name_dob")) {
-      players_basis$first_name
-    } else {
-      players_basis$display_name
-    },
-    lowercase = TRUE
+  name_var <- switch(
+    by,
+    "last_name_dob" = c("last_name", "last_name"),
+    "first_name_dob" = c("first_name", "first_name"),
+    c("display_name", "full_name")
   )
-  espn_basis$join_name <- nflreadr::clean_player_names(
-    if (by %in% c("last_name_dob")) {
-      espn_basis$last_name
-    } else if (by %in% c("first_name_dob")) {
-      espn_basis$first_name
-    } else {
-      espn_basis$full_name
-    },
+  players_basis$join_name <- nflreadr::clean_player_names(
+    players_basis[[name_var[1]]],
     lowercase = TRUE
   )
 
   # WE HAVE TO AVOID MATCHING IDs THAT HAVE BEEN MATCHED IN PREVIOUS JOINS
   # THAT'S WHY WE UPDATE ESPN_BASIS HERE TO LIST ONLY UNMATCHED ESPN_IDs
-  # OTHERWISE WE COULD UNINTENTIONALLY CREATE DUPLICATES THAT WILL BE REMOVED
-  # LATER ON
-  espn_basis <- espn_basis |>
-    dplyr::filter(!espn_id %in% players_basis$espn_id)
+  espn_candidates <- espn_basis |>
+    dplyr::filter(!espn_id %in% players_basis$espn_id) |>
+    dplyr::transmute(
+      espn_id,
+      join_name = nflreadr::clean_player_names(.data[[name_var[2]]], lowercase = TRUE),
+      espn_dob = as.Date(dob),
+      espn_jersey = as.character(jersey),
+      espn_weight = as.integer(round(weight)),
+      espn_active = if ("active" %in% names(espn_basis)) active else NA,
+      espn_experience = if ("experience_years" %in% names(espn_basis)) experience_years else NA_integer_
+    )
 
-  if (by %in% c("full_name_dob", "last_name_dob", "first_name_dob")){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(birth_date), !is.na(gsis_id), is.na(espn_id)) |>
-      dplyr::select(join_name, birth_date, gsis_id) |>
-      dplyr::mutate(birth_date = as.Date(birth_date)) |>
-      dplyr::left_join(
-        espn_basis |> dplyr::select(espn_id, join_name, birth_date = dob),
-        by = c("join_name", "birth_date"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(espn_id))
+  extra_key <- switch(
+    by,
+    "full_name_dob" = ,
+    "last_name_dob" = ,
+    "first_name_dob" = c("birth_date" = "espn_dob"),
+    "full_name_jersey" = c("jersey_number" = "espn_jersey"),
+    "full_name_weight" = c("weight" = "espn_weight"),
+    character()
+  )
 
-    if (isTRUE(verbose)){
-      by_name <- if (by %in% c("last_name_dob", "last_name_jersey")) {
-        "last name"
-      } else if (by == "first_name_dob") {
-        "first name"
-      } else {
-        "full name"
-      }
-      cli::cli_alert_info(
-        "The join by {by_name} and date of birth resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(espn_basis))} \\
-        ESPN player ID{?s}."
+  candidates <- players_basis |>
+    dplyr::filter(!is.na(gsis_id), is.na(espn_id), !is.na(join_name)) |>
+    dplyr::transmute(
+      join_name, gsis_id, rookie_season, last_season,
+      birth_date = as.Date(birth_date),
+      jersey_number = as.character(jersey_number),
+      weight = as.integer(weight)
+    )
+  if (length(extra_key) > 0) {
+    candidates <- candidates |> dplyr::filter(!is.na(.data[[names(extra_key)]]))
+  }
+
+  joined <- candidates |>
+    dplyr::inner_join(
+      espn_candidates,
+      by = "join_name",
+      relationship = "many-to-many"
+    )
+  if (length(extra_key) > 0) {
+    joined <- joined |>
+      dplyr::filter(
+        dplyr::coalesce(.data[[names(extra_key)]] == .data[[extra_key[[1]]]], FALSE)
       )
-    }
-  } else if (by %in% c("full_name_weight")){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(weight), !is.na(gsis_id), is.na(espn_id)) |>
-      dplyr::select(join_name, weight, gsis_id) |>
-      # dplyr::mutate(weight = as.character(weight)) |>
-      dplyr::left_join(
-        espn_basis |> dplyr::select(espn_id, join_name, weight),
-        by = c("join_name", "weight"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(espn_id))
+  }
 
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by full name and weight resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(espn_basis))} \\
-        ESPN player ID{?s}."
+  joined <- joined |>
+    # THE PLAUSIBILITY CHECK HAS TO RUN BEFORE AMBIGUITY CHECKS. OTHERWISE AN
+    # IMPLAUSIBLE NAMESAKE WOULD BLOCK THE CORRECT MATCH
+    dplyr::filter(
+      .espn_plausible(
+        birth_date, espn_dob, rookie_season, last_season,
+        espn_active, espn_experience, current_season
       )
-    }
-  } else if (by %in% c("full_name_jersey")){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(jersey_number), !is.na(gsis_id), is.na(espn_id)) |>
-      dplyr::select(join_name, jersey_number, gsis_id) |>
-      # dplyr::mutate(weight = as.character(weight)) |>
-      dplyr::left_join(
-        espn_basis |> dplyr::select(espn_id, join_name, jersey_number = jersey),
-        by = c("join_name", "jersey_number"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(espn_id))
+    ) |>
+    # A MATCH IS ONLY VALID IF IT IS UNIQUE IN BOTH DIRECTIONS
+    remove_duplicated("gsis_id") |>
+    remove_duplicated("espn_id")
 
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by full name and jersey number resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(espn_basis))} \\
-        ESPN player ID{?s}."
-      )
-    }
-  } else if (by == "full_name"){
-    joined <- players_basis |>
-      dplyr::filter(!is.na(gsis_id), is.na(espn_id)) |>
-      dplyr::select(join_name, gsis_id) |>
-      dplyr::left_join(
-        espn_basis |> dplyr::select(espn_id, join_name),
-        by = c("join_name"),
-      ) |>
-      remove_duplicated("gsis_id") |>
-      dplyr::filter(!is.na(espn_id))
-
-    if (isTRUE(verbose)){
-      cli::cli_alert_info(
-        "The join by full name resolved \\
-        {cli::no(nrow(joined))}/{cli::no(nrow(espn_basis))} \\
-        ESPN player ID{?s}."
-      )
-    }
+  if (isTRUE(verbose)){
+    cli::cli_alert_info(
+      "The join by {.val {by}} resolved \\
+      {cli::no(nrow(joined))}/{cli::no(nrow(espn_candidates))} \\
+      ESPN player ID{?s}."
+    )
   }
 
   id_vec <- joined$espn_id |> rlang::set_names(joined$gsis_id)
 
   players_basis$join_name <- NULL
-  .espn_fill_ids(players_basis, id_vec)
+  .espn_fill_ids(players_basis, id_vec, method = by)
 }
 
-.espn_fill_ids <- function(players_basis, id_vec){
+.espn_fill_ids <- function(players_basis, id_vec, method = NA_character_){
+  if (!"espn_match_method" %in% names(players_basis)) {
+    players_basis$espn_match_method <- NA_character_
+  }
   players_basis |>
     dplyr::mutate(
-      espn_id = dplyr::case_when(
-        is.na(espn_id) ~ unname(id_vec[gsis_id]),
-        TRUE ~ espn_id
+      fill = is.na(espn_id) & gsis_id %in% names(id_vec),
+      espn_id = dplyr::if_else(fill, unname(id_vec[gsis_id]), espn_id),
+      espn_match_method = dplyr::if_else(fill, method, espn_match_method),
+      fill = NULL
+    )
+}
+
+# Is an ESPN record plausible for a basis player?
+# 1. If both dates of birth are known, they must not be more than
+#    `dob_tolerance_days` (5 years) apart. Dates of birth are noisy: ESPN dates
+#    are often one day off, years have typos (same month and day are accepted),
+#    and many NFL dates are January 1st placeholders. A namesake from another
+#    era is decades apart and also caught by the next check.
+# 2. The ESPN date of birth must fit the seasons of the basis player: at least
+#    19 years old in the last season and at most 42 years old in the rookie
+#    season. The basis starts in 1974 so rookie seasons of 1974 are truncated
+#    and not checked for the upper limit.
+# 3. ESPN lists the player as an active rookie (experience 0 or 1) but the
+#    basis player has been gone for years. ESPN's `active` flag alone is not
+#    reliable (retired stars are sometimes active), so we combine it with
+#    experience.
+.espn_plausible <- function(birth_date, espn_dob, rookie_season, last_season,
+                            espn_active = NA, espn_experience = NA,
+                            current_season = .current_season(),
+                            dob_tolerance_days = 1826) {
+  birth_date <- as.Date(birth_date)
+  espn_dob <- as.Date(espn_dob)
+  espn_year <- as.integer(format(espn_dob, "%Y"))
+  same_month_day <- format(birth_date, "%m-%d") == format(espn_dob, "%m-%d")
+
+  dob_conflict <- !is.na(birth_date) & !is.na(espn_dob) &
+    abs(as.numeric(birth_date - espn_dob)) > dob_tolerance_days &
+    !same_month_day %in% TRUE
+
+  age_last <- last_season - espn_year
+  age_rookie <- rookie_season - espn_year
+  # with matching month and day, the year is probably a typo and the age
+  # check would be misleading
+  age_conflict <- !is.na(espn_year) & !same_month_day %in% TRUE & (
+    (!is.na(age_last) & age_last < 19L) |
+      (!is.na(age_rookie) & age_rookie > 42L & rookie_season > 1974L)
+  )
+
+  rookie_conflict <- espn_active %in% TRUE & espn_experience %in% 0:1 &
+    !is.na(last_season) & last_season < current_season - 2L
+
+  !(dob_conflict | age_conflict | rookie_conflict)
+}
+
+.espn_check_previous <- function(previous, players_basis, espn_basis,
+                                 current_season = .current_season()) {
+  checked <- previous |>
+    dplyr::left_join(
+      players_basis |> dplyr::select(gsis_id, birth_date, rookie_season, last_season),
+      by = "gsis_id"
+    ) |>
+    dplyr::left_join(
+      espn_basis |>
+        dplyr::transmute(
+          id = as.character(espn_id),
+          espn_dob = as.Date(dob),
+          espn_active = active,
+          espn_experience = experience_years
+        ) |>
+        dplyr::distinct(id, .keep_all = TRUE),
+      by = "id"
+    ) |>
+    dplyr::mutate(
+      plausible = .espn_plausible(
+        birth_date, espn_dob, rookie_season, last_season,
+        espn_active, espn_experience, current_season
       )
     )
+
+  dplyr::case_when(
+    !checked$gsis_id %in% players_basis$gsis_id ~ "gsis_not_in_basis",
+    !checked$id %in% espn_basis$espn_id ~ "id_not_in_source",
+    !checked$plausible ~ "implausible_dob_or_era",
+    TRUE ~ NA_character_
+  )
+}
+
+# ESPN LISTS SOME PLAYERS WITH MULTIPLE IDS (SAME NAME AND DATE OF BIRTH).
+# MOSTLY, ONE OF THEM IS A BARE RECORD (IDs AROUND 3998000-3999999 WITHOUT
+# JERSEY AND EXPERIENCE). WE KEEP THE RECORD WITH THE MOST INFORMATION AND
+# PREFER THE LOWER ID ON TIES (E.G. DAVANTE ADAMS IS 16800, NOT 2589699).
+# RECORDS WITHOUT DATE OF BIRTH ARE NEVER COLLAPSED BECAUSE WE CAN'T TELL IF
+# THEY ARE THE SAME PERSON.
+.espn_clean_basis <- function(espn_basis){
+  espn_basis <- tibble::as_tibble(espn_basis)
+  no_dob <- espn_basis |> dplyr::filter(is.na(dob))
+  with_dob <- espn_basis |>
+    dplyr::filter(!is.na(dob)) |>
+    dplyr::mutate(
+      clean_name = tolower(full_name),
+      info = (!is.na(experience_years)) + (!is.na(jersey)),
+      id_num = suppressWarnings(as.numeric(espn_id))
+    ) |>
+    dplyr::arrange(dplyr::desc(info), id_num) |>
+    dplyr::distinct(clean_name, dob, .keep_all = TRUE) |>
+    dplyr::select(-clean_name, -info, -id_num)
+
+  dplyr::bind_rows(with_dob, no_dob) |>
+    dplyr::arrange(suppressWarnings(as.numeric(espn_id)))
 }
 
 # ESPN Utils --------------------------------------------------------------
 
 .espn_is_valid_season <- function(season){
-  season %in% seq(2004, nflreadr::most_recent_season(roster = TRUE))
+  season %in% seq(2004, .current_season())
 }
 
 .espn_team_ids <- tibble::tribble(
@@ -381,20 +479,3 @@ players_espn_release <- function(players_espn_full_rebuild = Sys.getenv("PLAYERS
 ) |>
   tibble::deframe()
 
-# ESPN CHANGED THEIR ID SYSTEM AROUND 2007 WHICH MEANS THERE
-# ARE PLAYERS LISTED WITH TWO DIFFERENT IDS.
-# WE ASSUME THAT THE HIGHER ID IS THE CORRECT ID AS IT SEEMS LIKE
-# THEY SWITCHED FROM AROUND 4 DIGITS TO 7
-# THE ONLY WAY TO FIND THE DUPLICATED PLAYERS IS GROUPING BY FULL NAME AND
-# DATE OF BIRTH
-.espn_clean_basis <- function(espn_basis){
-  espn_basis |>
-    dplyr::mutate(
-      clean_name = tolower(full_name)
-    ) |>
-    dplyr::slice_max(
-      order_by = as.integer(espn_id),
-      by = c("clean_name", "dob")
-    ) |>
-    dplyr::mutate(clean_name = NULL)
-}

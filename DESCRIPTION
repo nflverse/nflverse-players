@@ -1,6 +1,6 @@
 Package: nflverse.players
 Title: Create 'nflverse' Players Data
-Version: 0.1.7
+Version: 0.1.8
 Authors@R: c(
     person("Sebastian", "Carl", , "mrcaseb@gmail.com", role = c("aut", "cre")),
     person("Tan", "Ho", , "tan@tanho.ca", role = "aut",
@@ -20,9 +20,7 @@ Imports:
     httr2,
     janitor,
     jsonlite,
-    nflapi,
     nflreadr,
-    nflverse.espn,
     nflversedata,
     purrr,
     rlang,
@@ -33,7 +31,10 @@ Imports:
     undercover,
     xml2
 Suggests: 
-    testthat (>= 3.0.0)
+    nflapi,
+    nflverse.espn,
+    testthat (>= 3.0.0),
+    withr
 Remotes:
     nflapi=nflverse/nflapi,
     nflreadr=nflverse/nflreadr,
@@ -43,6 +44,6 @@ Remotes:
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
 Depends: 
     R (>= 3.5)

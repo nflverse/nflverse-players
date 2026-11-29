@@ -5,15 +5,22 @@
 \title{Release Players PFR ID Mapping}
 \usage{
 players_pfr_release(
-  players_pfr_full_rebuild = Sys.getenv("PLAYERS_PFR_REBUILD", "false"),
+  mode = .id_mode("PLAYERS_PFR_REBUILD"),
   players_pfr_source = Sys.getenv("PLAYERS_PFR_BASE")
 )
 }
 \arguments{
-\item{players_pfr_full_rebuild}{If \code{FALSE} (the default), the function will
-load the players dataset using \code{players_download("full")} and fill only missing
-PFR IDs. Otherwise, it will fill PFR IDs of all players. Set the environment
-variable \code{"PLAYERS_PFR_REBUILD"} to control the behavior.}
+\item{mode}{One of
+\describe{
+\item{\code{"reconcile"}}{(the default) Match all players from scratch and merge
+the result with the previously released mapping. Previous matches are kept
+unless they fail the plausibility checks or conflict with a stronger
+match. See the section "Reconcile" below.}
+\item{\code{"rebuild"}}{Use the fresh matches only. Previous matches are
+dropped if the current logic can't reproduce them.}
+}
+Defaults to \code{"rebuild"} if the environment variable \code{"PLAYERS_PFR_REBUILD"}
+is \code{"true"}.}
 
 \item{players_pfr_source}{A source URL where we load the PFR players base from.
 Set the environment variable \code{"PLAYERS_PFR_BASE"} to control the behavior.}
@@ -31,14 +38,30 @@ Currently the function tries to join by
 \item{First, Last}
 }
 Joining is done in the order given and the function cleans the names prior
-to joins with \code{\link[nflreadr:clean_player_names]{nflreadr::clean_player_names()}}.
-The function finishes by releasing a PFR ID to GSIS ID mapping to the release
-tag \code{players_components} of the nflverse-players repo.
+to joins with \code{\link[nflreadr:clean_player_names]{nflreadr::clean_player_names()}}. Every candidate match must
+pass an era check: the seasons of the player in the basis data and on PFR
+must overlap (with a tolerance of two seasons). This prevents matching a
+player with an older or younger namesake.
 }
 \details{
+The function finishes by releasing a PFR ID to GSIS ID mapping to the release
+tag \code{players_components} of the nflverse-players repo.
+
 Please note that you have to set the environment variable \code{"PLAYERS_PFR_BASE"}
 to the nflverse PFR ID source url. If it is unset, the underlying function
 will error.
 The underlying join function prints messages of join status. You can suppress
 the messages by setting \code{options(players_pfr_join.verbose = FALSE)}.
 }
+\section{Reconcile}{
+
+Previously released matches are re-checked with the same rules as fresh
+matches. They are dropped if the gsis_id isn't part of the basis data
+anymore, if the PFR ID doesn't exist in the source anymore, or if the
+seasons don't overlap. Fresh and previous matches are then merged so that
+every gsis_id and every PFR ID is used once at most. Stronger matches
+(name and rookie season) beat weaker matches (name only). On equal strength,
+previous matches win. The returned data carries a report of all changes in
+the attribute \code{"reconcile_report"}.
+}
+

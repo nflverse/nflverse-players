@@ -1,0 +1,78 @@
+# Data checks for pull requests. Needs no secrets and no private packages, so
+# it runs on pull requests from forks, too.
+#
+# Builds the full dataset from the released components with the code and the
+# manual overwrite file of the pull request, runs players_check() and writes a
+# report to the job summary: check results, every ID that the changes of the
+# manual overwrite file change, and a summary of all differences to the
+# released dataset. Fails if a check fails.
+#
+# Changes of the PFR/ESPN matching code need the "Dry Run Players Data"
+# workflow (secrets). For pull requests from forks, a maintainer starts it
+# manually after reviewing the code.
+#
+# The report is posted as a pull request comment by the workflow "Comment
+# Players Data Check" (pr_comment.yaml). This workflow has no write access
+# because pull requests from forks never get it.
+#
+# It runs on every pull request (no path filter) because it is a required
+# status check. A required check that doesn't run blocks the merge.
+on:
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+name: Check Players Data
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # the name of the required status check in branch protection
+    name: Check players data
+    runs-on: ubuntu-latest
+    # R and the packages come with the image. The setup action only installs
+    # hard dependencies (never the private suggested nflapi and
+    # nflverse.espn) and uses the read-only github.token, so it works on
+    # pull requests from forks.
+    container: ghcr.io/nflverse/r-runner:latest
+    steps:
+      - uses: nflverse/actions/setup@v1
+        with:
+          install-local: true
+          # the base branch provides the base version of the manual
+          # overwrite file
+          fetch-depth: 0
+
+      # $RUNNER_TEMP, not runner.temp: in a container job, runner.temp is
+      # the path on the host
+      - name: Check data
+        run: |
+          base_json="$RUNNER_TEMP/base.json"
+          git show "origin/${BASE_REF}:inst/players_manual_overwrite.json" > "$base_json" || rm -f "$base_json"
+          PLAYERS_BASE_JSON="$base_json" Rscript build/pr_check.R
+        env:
+          BASE_REF: ${{ github.base_ref || 'master' }}
+
+      # pr_comment.yaml needs the pull request number. It verifies the number
+      # because code of the pull request could change it.
+      - name: Save pull request number
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          mkdir -p build/pr_check
+          echo "$PR_NUMBER" > build/pr_check/pr_number
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: players-data-check
+          path: build/pr_check
+          retention-days: 14
