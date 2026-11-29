@@ -1,0 +1,149 @@
+# How the Players Pipeline Works
+
+This page explains how the nflverse players data is built, checked, and
+released, and how changes are tested before they reach the data.
+
+## The Big Picture
+
+```mermaid
+flowchart LR
+  subgraph raw["1. Raw data (per season)"]
+    R1[NFL rosters]
+    R2[Draft]
+    R3[PFF]
+    R4[ESPN]
+    R5[NGS]
+  end
+  subgraph comp["2. Components"]
+    B[basis<br/>one row per player]
+    O[otc / pff / draft / ngs]
+  end
+  subgraph map["3. Mappings"]
+    P[PFR IDs]
+    E[ESPN IDs]
+  end
+  M[(manual overwrite<br/>JSON)]
+  F[4. Full dataset]
+  G{checks}
+  REL[Release]
+
+  raw --> comp
+  B --> P & E
+  B & O & P & E --> F
+  M --> F
+  F --> G -->|pass| REL
+  G -->|fail| X[nothing is released]
+```
+
+The workflow "Update Players Data" runs every night (8:07 UTC) and goes
+through these steps in order:
+
+1. **Raw data.** NFL rosters, draft, PFF, ESPN, and NGS data are downloaded
+   and stored as release files per season (tags `raw_roster`, `draft`,
+   `raw_pff`, `raw_espn`, `raw_ngs`). Normally only the current season is
+   updated.
+2. **Components.** The raw data is summarised into components (tag
+   `players_components`). The most important one is **basis**: one row per
+   player with the `gsis_id` as primary key and basic info such as name,
+   birth date, and seasons played. OTC, PFF, draft, and NGS data are joined by
+   IDs they already share with basis (`gsis_id`, `pff_id`, `esb_id`, ...).
+3. **Mappings.** PFR and ESPN don't know the `gsis_id`. Their IDs are
+   matched to basis players by name and other variables (see below). This
+   step runs after basis, so new players can be matched on the same day.
+4. **Full dataset.** All components are joined, the manual overwrite file is
+   applied, the result is checked, and released to this repo
+   (`players_components`) and to nflverse-data (`players`, used by
+   `nflreadr::load_players()`).
+
+## Matching PFR and ESPN IDs
+
+Matching by name is risky: there are many players with the same name. Each
+match goes through two steps.
+
+**Find candidates.** Players are joined in several rounds, from strict to
+loose. PFR: name and rookie season, then name, then first and last name.
+ESPN: name and birth date (full, last, or first name), then name and jersey
+number or weight, and finally name only.
+A candidate must be **plausible**: the player's seasons must overlap with the
+seasons on PFR, birth dates must roughly agree, and an ESPN rookie can't be a
+player who retired years ago. A name that fits more than one plausible player
+is not matched at all.
+
+**Reconcile with the last release.** The fresh matches are merged with the
+previously released matches instead of replacing them:
+
+- Previous matches stay unless they fail the same plausibility checks, their
+  ID disappeared from the source, or the manual overwrite file assigns the ID
+  to another player.
+- If two matches compete for the same ID, the stronger one wins (rookie
+  season or birth date beats jersey or weight beats name only). On a tie, the
+  previous match wins, so IDs don't flip back and forth.
+- Every ID and every player is used at most once.
+
+This keeps good matches that today's logic can't reproduce, and still fixes
+wrong matches, e.g. when a rookie shows up whose ID was previously given to a
+veteran with the same name. Every run writes a report of what was kept,
+added, changed, or removed, and why.
+
+## Manual Overwrites
+
+Automatic matching will never be perfect.
+[`inst/players_manual_overwrite.json`](inst/players_manual_overwrite.json)
+is the final word: it sets (or, with `""`, removes) any ID of any player. It
+is applied after matching, and IDs it assigns are never matched to another
+player. See the [contribution guide](.github/CONTRIBUTING.md) for how to
+change it.
+
+## Checks Before Every Release
+
+`players_check()` runs before basis, the PFR and ESPN mappings, and the full
+dataset are released. **If a check fails, nothing is released** and the
+workflow fails. It checks
+
+- duplicated IDs (an ID must belong to exactly one player),
+- IDs with an invalid format (e.g. an ESPN ID in the PFR column),
+- rows without `gsis_id`,
+- whether a large share of players or IDs disappeared or changed (more than
+  5%, which usually means broken input data),
+- whether every manual overwrite entry was applied.
+
+Problems that were already in the released data are reported as warnings, so
+an old problem doesn't stop new data from being released.
+
+To release a large change on purpose (e.g. after fixing the matching logic),
+start the workflow manually with a higher `max_change_share`. To match PFR
+and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
+
+## Testing Changes Before They Are Merged
+
+| What | When | What it tells you |
+|---|---|---|
+| **R-CMD-check** | every pull request | The code works. Tests are offline and don't depend on released data. |
+| **Check players data** | every pull request, also from forks | Builds the full dataset with the pull request's code and manual overwrite file, runs the release checks, and lists every ID the change moves. Needs no secrets. The result is posted as a comment. |
+| **Dry run** | pull requests from this repo, or started manually | Runs the complete pipeline, including PFR and ESPN matching, on real data and compares the result with the released data. Nothing is uploaded. For pull requests from forks, a maintainer starts it after reviewing the code because it runs with the repo secrets. |
+
+Both "R-CMD-check" and "Check players data" must pass before a pull request
+can be merged.
+
+### Running Things Locally
+
+```r
+pkgload::load_all()
+
+# Run any release function without uploading. Files are written to
+# build/dry_run and later steps read them from there.
+players_dry_run({
+  players_basis_release()
+  players_pfr_release()
+  players_build_dataset(release = TRUE)
+})
+
+# Compare two versions of the data
+players_diff(old, new)
+```
+
+Or run the scripts used by the workflows:
+
+- `Rscript build/pr_check.R`: the pull request data check
+- `Rscript build/dry_run.R`: the complete dry run (needs the PFR and OTC
+  secrets as environment variables)

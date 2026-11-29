@@ -20,6 +20,10 @@ You can find the definition in our [contribution guide](.github/CONTRIBUTING.md)
 
 ## Overview
 
+New here? [PIPELINE.md](PIPELINE.md) explains the complete pipeline in a few
+minutes: how the data is built, matched, checked, and released, and how
+changes are tested.
+
 The main functions of this package are
 
 - `players_build_dataset()`: create and release the complete dataset
