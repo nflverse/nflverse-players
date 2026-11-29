@@ -40,12 +40,6 @@ jobs:
           # overwrite file
           fetch-depth: 0
 
-      # Without a token, the private packages nflapi and nflverse.espn can't
-      # be resolved, not even as suggested packages listed in Remotes. They
-      # are only needed to query new raw data.
-      - name: Drop private packages from DESCRIPTION
-        run: sed -i '/nflapi\|nflverse\.espn/d' DESCRIPTION
-
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
@@ -54,8 +48,13 @@ jobs:
         env:
           GITHUB_PAT: ${{ github.token }}
         with:
+          # nflapi and nflverse.espn are private and only suggested
           dependencies: '"hard"'
           extra-packages: local::.
+          # the pandoc check of setup-r-dependencies resolves all
+          # dependencies (incl. the private suggested packages), no matter
+          # what `dependencies` says. We don't need pandoc.
+          install-pandoc: false
 
       - name: Base version of the manual overwrite file
         run: |

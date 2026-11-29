@@ -47,17 +47,13 @@ jobs:
           private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
           repositories: nflapi, nflverse-espn
 
-      # Without a token (pull requests from forks), the private packages
-      # nflapi and nflverse.espn can't be resolved, not even as suggested
-      # packages listed in Remotes. They are only needed to query new raw data.
-      - name: Drop private packages from DESCRIPTION
-        if: steps.read-token.outputs.token == ''
-        run: sed -i '/nflapi\|nflverse\.espn/d' DESCRIPTION
-
       - uses: r-lib/actions/setup-r-dependencies@v2
         env:
           GITHUB_PAT: ${{ steps.read-token.outputs.token || github.token }}
         with:
+          # Without the token, the private suggested packages can't be
+          # installed. Pandoc is set up above, so the pandoc check of
+          # setup-r-dependencies (which resolves all dependencies) is skipped.
           dependencies: ${{ steps.read-token.outputs.token && '"all"' || '"hard"' }}
           extra-packages: any::rcmdcheck, any::testthat, any::withr
           needs: check
