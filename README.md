@@ -85,9 +85,9 @@ offline, and don't depend on released data. The checks live in
 
 | Where | When | Secrets | What |
 |---|---|---|---|
-| Release gate | every release (nightly) | yes | Basis, PFR, ESPN, and the full dataset are checked before upload. Nothing is uploaded if a check fails. |
+| Release gate | every release (nightly) | yes | Basis and the full dataset are checked before upload. Nothing is uploaded if a check fails or the released data can't be loaded for comparison. PFR and ESPN mappings abort on large changes. |
 | "Check Players Data" workflow | every pull request, incl. forks | no | Builds the full dataset from the released components with the code and manual overwrite file of the pull request. Reports the checks and every ID that the changes of the manual overwrite file change. |
-| "Dry Run Players Data" workflow | pull requests from branches of this repo, on demand | yes | Runs the complete pipeline incl. PFR and ESPN matching and the release gate. For pull requests from forks, a maintainer starts it with the pull request number **after reviewing the code** (it runs with the repo secrets). |
+| "Dry Run Players Data" workflow | pull requests from branches of this repo, on demand | yes | Runs the complete pipeline incl. PFR and ESPN matching and the release gate. For pull requests from forks, a maintainer starts it with the pull request number and the reviewed commit SHA **after reviewing the code** (it runs with the repo secrets). Only that commit runs. |
 
 Problems that a change introduces are errors. Problems that already exist in
 the released data are warnings, so a pull request is never blocked by problems

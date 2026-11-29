@@ -55,6 +55,14 @@ test_that("reconcile drops ambiguous candidates of the same level", {
     previous = new_previous(character(), character())
   )
   expect_equal(nrow(out$mapping), 0)
+
+  # A-1 conflicts with B-1 although A itself has only one candidate
+  out <- .reconcile_ids(
+    fresh = new_fresh(character(), character(), character()),
+    previous = new_previous(c("A", "B", "B"), c("1", "1", "2"))
+  )
+  expect_equal(nrow(out$mapping), 0)
+  expect_all_equal(out$report$reason, "ambiguous")
 })
 
 test_that("reconcile results are one-to-one", {

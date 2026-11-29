@@ -107,7 +107,10 @@ md_table <- function(df, max_rows = 100) {
     return("_none_")
   }
   shown <- utils::head(df, max_rows)
-  shown[] <- lapply(shown, \(x) ifelse(is.na(x), "", as.character(x)))
+  # a "|" in a value would end the table cell
+  shown[] <- lapply(shown, \(x) {
+    gsub("|", "\\|", ifelse(is.na(x), "", as.character(x)), fixed = TRUE)
+  })
   c(
     paste0("| ", paste(names(shown), collapse = " | "), " |"),
     paste0("|", strrep("---|", ncol(shown))),

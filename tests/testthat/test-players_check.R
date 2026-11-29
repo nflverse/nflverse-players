@@ -142,6 +142,15 @@ test_that("players_check_markdown() writes one table row per check", {
   md <- players_check_markdown(check)
   expect_length(md, nrow(check) + 2)
   expect_match(md[3], "duplicated_ids")
+
+  # the gsis_id format contains a "|" that must not end the cell
+  check <- players_check(
+    new_players(gsis_id = c("bad", "00-0000002", "00-0000003"))
+  )
+  md <- players_check_markdown(
+    check[check$check == "invalid_ids" & check$id_type == "gsis_id", ]
+  )
+  expect_equal(lengths(gregexpr("(?<!\\\\)\\|", md[3], perl = TRUE)), 6L)
 })
 
 test_that("the manual overwrite file is valid", {

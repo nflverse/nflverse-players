@@ -101,6 +101,16 @@ test_that("players_build_dataset() releases nothing if a check fails", {
   expect_false(dir.exists(file.path(dir, "players")))
 })
 
+test_that("players_build_dataset() releases nothing without the released dataset", {
+  dir <- local_release_env(build_components())
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(players_build_dataset(release = TRUE))
+  )
+  expect_false(dir.exists(file.path(dir, "players_components")))
+})
+
 test_that("players_build_dataset() can't release without checks", {
   expect_snapshot(
     error = TRUE,

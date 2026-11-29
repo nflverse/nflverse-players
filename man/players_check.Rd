@@ -47,9 +47,10 @@ type and the variables \code{check}, \code{id_type}, \code{status} (\code{"pass"
 and \code{rows} (a list of the affected rows).
 }
 \description{
-Runs data sanity checks on a players table. The same checks gate every
-release, run on pull requests and in dry runs, so a broken dataset is never
-released and contributors see the effect of their changes before a merge.
+Runs data sanity checks on a players table. The same checks gate the
+releases of basis and the full dataset, and run on pull requests and in dry
+runs, so a broken dataset is never released and contributors see the effect
+of their changes before a merge.
 }
 \details{
 Problems that a change introduces are errors. Problems that already exist

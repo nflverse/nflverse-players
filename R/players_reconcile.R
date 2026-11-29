@@ -15,9 +15,8 @@
 #    that created them. Within the same strength, a match found by both runs
 #    beats a previous-only match, which beats a fresh-only match (stability).
 # 3. Candidates are assigned level by level. A gsis_id and an ID can only be
-#    assigned once. If a level contains ambiguous candidates (one gsis_id with
-#    multiple IDs or one ID with multiple gsis_ids), none of them is assigned
-#    at that level.
+#    assigned once. Ambiguous candidates of a level (a gsis_id with multiple IDs
+#    or an ID with multiple gsis_ids) are not assigned at all.
 #
 # The result is a one-to-one mapping plus a report that explains every change
 # compared to the previous mapping.
@@ -113,6 +112,7 @@
     dplyr::distinct(strength, origin_rank)
 
   assigned <- candidates[0, ]
+  ambiguous <- character()
   for (i in seq_len(nrow(levels))) {
     level <- candidates |>
       dplyr::filter(
@@ -120,10 +120,14 @@
         origin_rank == levels$origin_rank[i],
         !gsis_id %in% assigned$gsis_id,
         !id %in% assigned$id
-      ) |>
-      dplyr::filter(dplyr::n() == 1, .by = gsis_id) |>
-      dplyr::filter(dplyr::n() == 1, .by = id)
-    assigned <- dplyr::bind_rows(assigned, level)
+      )
+    # count both directions before dropping anything, otherwise dropping one
+    # side of a conflict would make the other side look unique
+    is_ambiguous <- level$gsis_id %in%
+      level$gsis_id[duplicated(level$gsis_id)] |
+      level$id %in% level$id[duplicated(level$id)]
+    ambiguous <- c(ambiguous, paste(level$gsis_id, level$id)[is_ambiguous])
+    assigned <- dplyr::bind_rows(assigned, level[!is_ambiguous, ])
   }
 
   mapping <- assigned |>
@@ -146,6 +150,7 @@
         status %in% c("kept", "added") ~ NA_character_,
         !is.na(drop_reason) ~ drop_reason,
         !isTRUE(keep_previous) ~ "rebuild",
+        paste(gsis_id, previous_id) %in% ambiguous ~ "ambiguous",
         TRUE ~ "conflict_with_stronger_match"
       )
     ) |>
@@ -215,8 +220,9 @@
   basis,
   required = TRUE
 ) {
+  # the released mapping, never the output of an earlier dry run
   previous <- tryCatch(
-    players_download(type),
+    players_download(type, local_first = FALSE),
     error = function(e) {
       if (isTRUE(required)) {
         cli::cli_abort(

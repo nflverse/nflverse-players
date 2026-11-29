@@ -22,7 +22,7 @@
 #' release tag `players_components` of the nflverse-players and nflverse-data
 #' repos. Aborts without uploading anything if a check fails.
 #' @param old Released players data to compare with. If `NULL` and `release` is
-#' `TRUE`, the released dataset is downloaded.
+#' `TRUE`, the released dataset is downloaded. Aborts if it can't be loaded.
 #' @param manual_ids Manual overwrites, see [players_manual_ids_fetch()].
 #' @param check If `FALSE`, skip [players_check()]. Only possible if `release`
 #' is `FALSE`.
@@ -111,15 +111,7 @@ players_build_dataset <- function(
   }
 
   if (isTRUE(release) && is.null(old)) {
-    old <- tryCatch(
-      players_download("full", local_first = FALSE),
-      error = function(e) {
-        cli::cli_alert_warning(
-          "Couldn't load released dataset. Checking without comparison."
-        )
-        NULL
-      }
-    )
+    old <- .released_for_check("full")
   }
   check_result <- players_check(
     players_full,

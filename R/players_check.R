@@ -1,8 +1,9 @@
 #' Check Players Data Before a Release
 #'
-#' Runs data sanity checks on a players table. The same checks gate every
-#' release, run on pull requests and in dry runs, so a broken dataset is never
-#' released and contributors see the effect of their changes before a merge.
+#' Runs data sanity checks on a players table. The same checks gate the
+#' releases of basis and the full dataset, and run on pull requests and in dry
+#' runs, so a broken dataset is never released and contributors see the effect
+#' of their changes before a merge.
 #'
 #' Problems that a change introduces are errors. Problems that already exist
 #' in the released data (`old`) or in the base version of the manual overwrite
@@ -132,10 +133,14 @@ players_check_markdown <- function(check) {
       check$check,
       ifelse(is.na(check$id_type), "", check$id_type),
       check$n,
-      check$message
+      .md_escape(check$message)
     )
   )
 }
+
+# A "|" ends a markdown table cell, e.g. in the regular expressions of the
+# messages of invalid_ids.
+.md_escape <- function(x) gsub("|", "\\|", x, fixed = TRUE)
 
 .max_change_share <- function() {
   share <- suppressWarnings(as.numeric(
@@ -470,6 +475,22 @@ players_check_markdown <- function(check) {
       paste(nrow(not_applied), "entries are not reflected in the data"),
       not_applied |> dplyr::select(gsis_id, id_type, expected, actual)
     )
+  )
+}
+
+# The release gate needs the released data. Without it, the checks for dropped
+# players and changed IDs can't run, so a failed download aborts the release.
+.released_for_check <- function(type, call = rlang::caller_env()) {
+  tryCatch(
+    players_download(type, local_first = FALSE),
+    error = function(e) {
+      cli::cli_abort(
+        "Couldn't load the released {.val {type}} data. Refusing to release \\
+        without comparing to it.",
+        parent = e,
+        call = call
+      )
+    }
   )
 }
 

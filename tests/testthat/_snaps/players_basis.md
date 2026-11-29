@@ -15,3 +15,13 @@
       x duplicated_ids (esb_id): 1 new and 0 released duplicated values
       x duplicated_ids (smart_id): 1 new and 0 released duplicated values
 
+# players_basis_release() releases nothing without the released basis
+
+    Code
+      suppressMessages(players_basis_release(supplement_rosters = FALSE))
+    Condition
+      Error in `players_basis_release()`:
+      ! Couldn't load the released "basis" data. Refusing to release without comparing to it.
+      Caused by error in `players_download()`:
+      ! No released component basis
+

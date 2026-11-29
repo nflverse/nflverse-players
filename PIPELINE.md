@@ -96,9 +96,10 @@ change it.
 
 ## Checks before every release
 
-`players_check()` runs before basis, the PFR and ESPN mappings, and the full
-dataset are released. **If a check fails, nothing is released** and the
-workflow fails. It checks
+`players_check()` runs before basis and the full dataset are released.
+**If a check fails, nothing is released** and the workflow fails. Both are
+compared with the released version; if that can't be loaded, the release
+aborts too. It checks
 
 - duplicated IDs (an ID must belong to exactly one player),
 - IDs with an invalid format (e.g. an ESPN ID in the PFR column),
@@ -110,6 +111,10 @@ workflow fails. It checks
 Problems that were already in the released data are reported as warnings, so
 an old problem doesn't stop new data from being released.
 
+The PFR and ESPN mappings don't run `players_check()`. Reconciling makes them
+one-to-one, and they abort if they change or remove more than 5% of the
+previous matches. Their IDs are checked as part of the full dataset.
+
 To release a large change on purpose (e.g. after fixing the matching logic),
 start the workflow manually with a higher `max_change_share`. To match PFR
 and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
@@ -120,7 +125,7 @@ and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
 |---|---|---|
 | **R-CMD-check** | every pull request | The code works. Tests are offline and don't depend on released data. |
 | **Check players data** | every pull request, also from forks | Builds the full dataset with the pull request's code and manual overwrite file, runs the release checks, and lists every ID the change moves. Needs no secrets. The result is posted as a comment. |
-| **Dry run** | pull requests from this repo, or started manually | Runs the complete pipeline, including PFR and ESPN matching, on real data and compares the result with the released data. Nothing is uploaded. For pull requests from forks, a maintainer starts it after reviewing the code because it runs with the repo secrets. |
+| **Dry run** | pull requests from this repo, or started manually | Runs the complete pipeline, including PFR and ESPN matching, on real data and compares the result with the released data. Nothing is uploaded. For pull requests from forks, a maintainer starts it after reviewing the code because it runs with the repo secrets. It takes the pull request number and the reviewed commit and only runs that commit. |
 
 Both "R-CMD-check" and "Check players data" must pass before a pull request
 can be merged.

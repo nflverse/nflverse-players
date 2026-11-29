@@ -30,11 +30,7 @@ players_basis_release <- function(overwrite = !interactive(),
   basis <- .basis_summarise(roster)
 
   # Don't release a basis that lost players or lists players twice (#25)
-  old_basis <- tryCatch(
-    players_download("basis", local_first = FALSE),
-    error = function(e) NULL
-  )
-  players_check(basis, old = old_basis) |>
+  players_check(basis, old = .released_for_check("basis")) |>
     .players_check_gate("Basis")
 
   .players_save(

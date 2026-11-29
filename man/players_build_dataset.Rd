@@ -17,7 +17,7 @@ release tag \code{players_components} of the nflverse-players and nflverse-data
 repos. Aborts without uploading anything if a check fails.}
 
 \item{old}{Released players data to compare with. If \code{NULL} and \code{release} is
-\code{TRUE}, the released dataset is downloaded.}
+\code{TRUE}, the released dataset is downloaded. Aborts if it can't be loaded.}
 
 \item{manual_ids}{Manual overwrites, see \code{\link[=players_manual_ids_fetch]{players_manual_ids_fetch()}}.}
 

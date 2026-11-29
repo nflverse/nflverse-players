@@ -158,3 +158,16 @@ test_that("players_basis_release() releases a valid basis", {
   expect_equal(saved$gsis_id, "00-0000001")
   expect_equal(saved$last_season, 2021L)
 })
+
+test_that("players_basis_release() releases nothing without the released basis", {
+  dir <- local_release_env()
+  path <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(new_raw_roster(), path)
+  local_mocked_bindings(.basis_download_raw_roster = function(...) path)
+
+  expect_snapshot(
+    error = TRUE,
+    suppressMessages(players_basis_release(supplement_rosters = FALSE))
+  )
+  expect_false(dir.exists(file.path(dir, "players_components")))
+})

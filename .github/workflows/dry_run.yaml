@@ -7,12 +7,19 @@
 # Runs automatically on pull requests from branches of this repo. Pull
 # requests from forks get no secrets. To test one, a maintainer reviews the
 # code first (it runs with the repo secrets!) and then starts this workflow
-# with the pull request number.
+# with the pull request number and the reviewed commit. The run checks out
+# exactly that commit and only if it is still the head of the pull request,
+# so commits pushed after the review never run with the secrets.
 on:
   workflow_dispatch:
     inputs:
       pr:
         description: 'Pull request number to test (review the code first, it runs with repo secrets). Empty tests the selected branch.'
+        required: false
+        default: ''
+        type: string
+      sha:
+        description: 'Full SHA of the reviewed head commit of the pull request. Required with a pull request number.'
         required: false
         default: ''
         type: string
@@ -33,6 +40,8 @@ name: Dry Run Players Data
 
 permissions:
   contents: read
+  # read the head commit of a pull request (see "Verify the reviewed commit")
+  pull-requests: read
 
 # PFR requests cost scraping credits. Only test the latest push.
 concurrency:
@@ -49,6 +58,24 @@ jobs:
       NFLVERSE_PLAYERS_DRY_RUN: build/dry_run
       NFLVERSE_PLAYERS_DRY_RUN_STEPS: ${{ inputs.steps || 'basis,pfr,espn' }}
     steps:
+      - name: Verify the reviewed commit
+        if: inputs.pr != ''
+        env:
+          GITHUB_PAT: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Input sha must be the full SHA of the reviewed commit."
+            exit 1
+          fi
+          head=$(Rscript -e 'cat(gh::gh("/repos/{repo}/pulls/{pr}", repo = Sys.getenv("REPO"), pr = Sys.getenv("PR"))$head$sha)')
+          if [ "$head" != "$SHA" ]; then
+            echo "::error::Pull request #$PR is at $head, not at the reviewed commit $SHA. Review the new commits and start the run again."
+            exit 1
+          fi
+
       - id: read-token
         uses: nflverse/actions/app-token@v1
         with:
@@ -61,7 +88,8 @@ jobs:
           packages: nflverse/nflapi nflverse/nflverse-espn nflverse/nflverse-data nflverse/nflreadr nflverse/undercover
           install-local: true
           github-pat: ${{ steps.read-token.outputs.token }}
-          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || '' }}
+          # the reviewed commit, never the moving refs/pull/N/head
+          ref: ${{ inputs.pr && inputs.sha || '' }}
 
       - name: Dry run
         run: Rscript build/dry_run.R

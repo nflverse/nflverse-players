@@ -11,6 +11,16 @@
       ! Players data failed 1 check.
       x duplicated_ids (espn_id): 1 new and 0 released duplicated values
 
+# players_build_dataset() releases nothing without the released dataset
+
+    Code
+      suppressMessages(players_build_dataset(release = TRUE))
+    Condition
+      Error in `players_build_dataset()`:
+      ! Couldn't load the released "full" data. Refusing to release without comparing to it.
+      Caused by error in `players_download()`:
+      ! No released component full
+
 # players_build_dataset() can't release without checks
 
     Code
