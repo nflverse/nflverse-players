@@ -1,9 +1,9 @@
-# How the Players Pipeline Works
+# How the players pipeline works
 
 This page explains how the nflverse players data is built, checked, and
 released, and how changes are tested before they reach the data.
 
-## The Big Picture
+## The big picture
 
 ```mermaid
 flowchart LR
@@ -85,7 +85,7 @@ wrong matches, e.g. when a rookie shows up whose ID was previously given to a
 veteran with the same name. Every run writes a report of what was kept,
 added, changed, or removed, and why.
 
-## Manual Overwrites
+## Manual overwrites
 
 Automatic matching will never be perfect.
 [`inst/players_manual_overwrite.json`](inst/players_manual_overwrite.json)
@@ -94,7 +94,7 @@ is applied after matching, and IDs it assigns are never matched to another
 player. See the [contribution guide](.github/CONTRIBUTING.md) for how to
 change it.
 
-## Checks Before Every Release
+## Checks before every release
 
 `players_check()` runs before basis, the PFR and ESPN mappings, and the full
 dataset are released. **If a check fails, nothing is released** and the
@@ -114,7 +114,7 @@ To release a large change on purpose (e.g. after fixing the matching logic),
 start the workflow manually with a higher `max_change_share`. To match PFR
 and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
 
-## Testing Changes Before They Are Merged
+## Testing changes before they are merged
 
 | What | When | What it tells you |
 |---|---|---|
@@ -125,7 +125,7 @@ and ESPN IDs from scratch instead of reconciling, use `id_rebuild`.
 Both "R-CMD-check" and "Check players data" must pass before a pull request
 can be merged.
 
-### Running Things Locally
+### Running things locally
 
 ```r
 pkgload::load_all()

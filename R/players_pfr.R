@@ -148,7 +148,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
 
 # Run all join steps on a basis table and return a one-to-one mapping.
 .pfr_match <- function(players_basis, pfr_basis,
-                       current_season = nflreadr::most_recent_season(roster = TRUE)) {
+                       current_season = .current_season()) {
   players_basis |>
     dplyr::mutate(pfr_id = NA_character_, pfr_match_method = NA_character_) |>
     .pfr_join(pfr_basis, by = "name_rookie_season", current_season = current_season) |>
@@ -164,7 +164,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
                       pfr_basis,
                       by = c("name_rookie_season", "name", "first_last"),
                       verbose = getOption("players_pfr_join.verbose", TRUE),
-                      current_season = nflreadr::most_recent_season(roster = TRUE)){
+                      current_season = .current_season()){
 
   by <- rlang::arg_match(by)
   if (!"pfr_match_method" %in% names(players_basis)) {
@@ -276,7 +276,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
 }
 
 .pfr_check_previous <- function(previous, players_basis, pfr_basis,
-                                current_season = nflreadr::most_recent_season(roster = TRUE)) {
+                                current_season = .current_season()) {
   checked <- previous |>
     dplyr::left_join(
       players_basis |> dplyr::select(gsis_id, rookie_season, last_season),

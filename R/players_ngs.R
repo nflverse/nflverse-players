@@ -87,7 +87,7 @@ players_ngs_release <- function(overwrite = !interactive()){
   .download_release_files(
     tag = "raw_ngs",
     prefix = "ngs_players_",
-    seasons = seq(2016, nflreadr::most_recent_season(roster = TRUE)),
+    seasons = seq(2016, .current_season()),
     dir = "raw_ngs",
     overwrite = overwrite
   )
@@ -134,7 +134,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 }
 
 .ngs_is_valid_season <- function(season){
-  season %in% seq(2016, nflreadr::most_recent_season(roster = TRUE))
+  season %in% seq(2016, .current_season())
 }
 
 .create_team_roster_request <- function(season, team_id){

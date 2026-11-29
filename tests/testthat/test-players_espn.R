@@ -207,11 +207,16 @@ test_that(".espn_match() matches by jersey and weight", {
 })
 
 test_that(".espn_upsert_raw() drops new variables and upserts by espn_id", {
-  current <- data.frame(espn_id = c("1", "2"), full_name = c("A", "B"))
+  current <- data.frame(
+    espn_id = c("1", "2"),
+    full_name = c("A", "B"),
+    stringsAsFactors = FALSE
+  )
   new <- data.frame(
     espn_id = c("2", "3"),
     full_name = c("B2", "C"),
-    slug = c("b", "c")
+    slug = c("b", "c"),
+    stringsAsFactors = FALSE
   )
   out <- suppressMessages(.espn_upsert_raw(current, new))
   expect_equal(out$espn_id, c("1", "2", "3"))
@@ -259,7 +264,8 @@ test_that(".espn_prepare_raw() drops non-player rows and parses dates", {
     guid = "g",
     slug = "s",
     display_name = c("John Doe", "John Doe", "[Team] Jets", "Jets Team"),
-    date_of_birth = c("1990-05-05T07:00Z", "1990-05-05T07:00Z", NA, NA)
+    date_of_birth = c("1990-05-05T07:00Z", "1990-05-05T07:00Z", NA, NA),
+    stringsAsFactors = FALSE
   )
 
   out <- .espn_prepare_raw(resp)
@@ -270,47 +276,6 @@ test_that(".espn_prepare_raw() drops non-player rows and parses dates", {
 })
 
 # players_espn_release() end to end -----------------------------------------
-
-espn_release_basis <- function() {
-  dplyr::bind_rows(
-    new_basis(),
-    new_basis(
-      gsis_id = "00-0026836",
-      display_name = "Kenneth Harris",
-      first_name = "Kenneth",
-      last_name = "Harris",
-      birth_date = NA,
-      jersey_number = NA,
-      weight = NA,
-      rookie_season = 2009L,
-      last_season = 2009L
-    ),
-    new_basis(
-      gsis_id = "00-0041320",
-      display_name = "Kenneth Harris",
-      first_name = "Kenneth",
-      last_name = "Harris",
-      birth_date = "2003-02-02",
-      rookie_season = 2026L,
-      last_season = 2026L
-    )
-  )
-}
-
-espn_release_source <- function() {
-  dplyr::bind_rows(
-    new_espn_basis(),
-    new_espn_basis(
-      espn_id = "4685970",
-      full_name = "Kenneth Harris",
-      first_name = "Kenneth",
-      last_name = "Harris",
-      dob = as.Date("2003-02-02"),
-      active = TRUE,
-      experience_years = 0L
-    )
-  )
-}
 
 test_that("players_espn_release() moves a wrongly matched ID to the rookie", {
   withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")

@@ -60,8 +60,6 @@ dir.create(report_dir, recursive = TRUE, showWarnings = FALSE)
 
 old_full <- nflverse.players::players_download("full", local_first = FALSE)
 started <- Sys.time()
-build_error <- NULL
-
 nflverse.players::players_dry_run(dir = dry_run_dir, {
   for (step in steps) {
     cli::cli_h1("Dry run: {step}")
@@ -92,13 +90,18 @@ nflverse.players::players_dry_run(dir = dry_run_dir, {
   cli::cli_h1("Dry run: full dataset")
   # release = TRUE runs the release gate. If it fails, build again without
   # release to write the reports.
-  new_full <- tryCatch(
-    nflverse.players::players_build_dataset(release = TRUE, old = old_full),
-    error = function(e) {
-      build_error <<- e
-      NULL
-    }
+  build <- tryCatch(
+    list(
+      data = nflverse.players::players_build_dataset(
+        release = TRUE,
+        old = old_full
+      ),
+      error = NULL
+    ),
+    error = function(e) list(data = NULL, error = e)
   )
+  build_error <- build$error
+  new_full <- build$data
   if (is.null(new_full)) {
     new_full <- nflverse.players::players_build_dataset(
       release = FALSE,

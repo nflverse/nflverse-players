@@ -45,9 +45,8 @@ test_that(".dry_run_dir() prefers the option over the env var", {
 
 test_that("dry run never uploads and players_download() reads local files", {
   local_mocked_bindings(
-    nflverse_save = function(...) stop("Tried to upload!"),
-    nflverse_upload = function(...) stop("Tried to upload!"),
-    .package = "nflversedata"
+    .nflverse_save = function(...) stop("Tried to upload!"),
+    .nflverse_upload = function(...) stop("Tried to upload!")
   )
   dir <- withr::local_tempdir()
   basis <- new_basis()
@@ -78,20 +77,24 @@ test_that("dry run never uploads and players_download() reads local files", {
 })
 
 test_that("dry run covers every upload in the package", {
-  # Every upload has to go through .players_save() or .players_upload(). This
-  # test fails if any other function calls nflversedata directly.
+  # Every upload has to go through .players_save() or .players_upload(), which
+  # call the wrappers .nflverse_save() and .nflverse_upload(). This test fails
+  # if any other function calls nflversedata or the wrappers directly.
   ns <- asNamespace("nflverse.players")
   funs <- Filter(\(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
   uploads_in <- Filter(
     \(f) {
       any(grepl(
-        "nflversedata::nflverse_(save|upload)",
+        "nflversedata::nflverse_(save|upload)|\\.nflverse_(save|upload)\\(",
         deparse(body(ns[[f]]))
       ))
     },
     funs
   )
-  expect_setequal(uploads_in, c(".players_save", ".players_upload"))
+  expect_setequal(
+    uploads_in,
+    c(".players_save", ".players_upload", ".nflverse_save", ".nflverse_upload")
+  )
 })
 
 test_that(".check_private_package() explains missing private packages", {

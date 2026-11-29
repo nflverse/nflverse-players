@@ -129,7 +129,7 @@ players_basis_release <- function(overwrite = !interactive(),
 # gsis_id is missing in the raw roster data. Players already present in the raw
 # roster data are never touched.
 .basis_supplement_rosters <- function(roster,
-                                      seasons = seq(1999, nflreadr::most_recent_season(roster = TRUE)),
+                                      seasons = seq(1999, .current_season()),
                                       load = nflreadr::load_rosters) {
   supplement <- tryCatch(
     load(seasons),
@@ -234,7 +234,7 @@ players_basis_release <- function(overwrite = !interactive(),
   .download_release_files(
     tag = "raw_roster",
     prefix = "raw_roster_",
-    seasons = seq(1974, nflreadr::most_recent_season(roster = TRUE)),
+    seasons = seq(1974, .current_season()),
     overwrite = overwrite
   )
 }

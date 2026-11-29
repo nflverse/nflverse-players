@@ -1,13 +1,3 @@
-new_draft <- function() {
-  tibble::tibble(
-    join_id = c("AnthCh20", "ESB000002"),
-    draft_year = c(1974L, 2010L),
-    draft_round = c(15L, 1L),
-    draft_pick = c(366L, 5L),
-    draft_team = c("LAC", "NYJ")
-  )
-}
-
 test_that(".join_draft() removes stale draft data after a pfr_id changed", {
   players <- tibble::tibble(
     gsis_id = c("00-0000384", "ANT103822"),
@@ -64,65 +54,6 @@ test_that(".draft_date_range() covers late drafts", {
 })
 
 # players_build_dataset() end to end ----------------------------------------
-
-build_components <- function() {
-  basis <- dplyr::bind_rows(
-    new_basis(
-      gsis_id = "00-0000384",
-      display_name = "Charles Anthony",
-      first_name = "Charles",
-      last_name = "Anthony",
-      esb_id = "ANT099322",
-      smart_id = NA,
-      rookie_season = 1996L,
-      last_season = 1996L
-    ),
-    new_basis(
-      gsis_id = "ANT103822",
-      display_name = "Charles Anthony",
-      first_name = "Charles",
-      last_name = "Anthony",
-      esb_id = "ANT103822",
-      smart_id = NA,
-      rookie_season = 1974L,
-      last_season = 1974L
-    )
-  ) |>
-    dplyr::mutate(
-      position = "LB",
-      status = "RET",
-      college_name = "USC",
-      headshot = NA_character_
-    )
-  list(
-    basis = basis,
-    pfr = tibble::tibble(gsis_id = "00-0000384", pfr_id = "AnthCh20"),
-    espn = tibble::tibble(gsis_id = "00-0000384", espn_id = "1001"),
-    pff = tibble::tibble(
-      pff_id = character(),
-      pff_position = character(),
-      pff_status = character()
-    ),
-    otc = tibble::tibble(
-      gsis_id = character(),
-      pff_id = character(),
-      otc_id = character()
-    ),
-    draft = new_draft(),
-    ngs = tibble::tibble(
-      gsis_id = "00-0000384",
-      nfl_id = "40001",
-      short_name = "C.Anthony",
-      football_name = "Charles",
-      suffix = NA_character_,
-      college_conference = "Pac-12",
-      ngs_status = "RET",
-      ngs_status_short_description = "Retired",
-      ngs_position_group = "LB",
-      ngs_position = "LB"
-    )
-  )
-}
 
 test_that("players_build_dataset() releases overwritten IDs with matching draft data", {
   components <- build_components()

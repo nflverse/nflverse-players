@@ -84,7 +84,7 @@ players_pff_release <- function(overwrite = !interactive()){
   .download_release_files(
     tag = "raw_pff",
     prefix = "pff_players_",
-    seasons = seq(2001, nflreadr::most_recent_season(roster = TRUE)),
+    seasons = seq(2001, .current_season()),
     dir = "raw_pff",
     overwrite = overwrite
   )
@@ -148,5 +148,5 @@ players_pff_release <- function(overwrite = !interactive()){
 }
 
 .pff_is_valid_season <- function(season){
-  season %in% seq(2001, nflreadr::most_recent_season(roster = TRUE))
+  season %in% seq(2001, .current_season())
 }

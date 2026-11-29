@@ -1,22 +1,3 @@
-check_status <- function(check, name, id = NA_character_) {
-  row <- check[check$check == name & (is.na(id) | check$id_type %in% id), ]
-  stopifnot(nrow(row) == 1)
-  row$status
-}
-
-new_players <- function(...) {
-  fixture(
-    list(
-      gsis_id = c("00-0000001", "00-0000002", "00-0000003"),
-      display_name = c("A", "B", "C"),
-      esb_id = c("AAA000001", "BBB000002", "CCC000003"),
-      pfr_id = c("DoexJo00", "RoexJi00", NA),
-      espn_id = c("1", "2", NA)
-    ),
-    ...
-  )
-}
-
 test_that("players_check() passes clean data", {
   check <- players_check(new_players(), old = new_players())
   expect_equal(unique(check$status), "pass")

@@ -193,7 +193,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 
 # Run all join steps on a basis table and return a one-to-one mapping.
 .espn_match <- function(players_basis, espn_basis,
-                        current_season = nflreadr::most_recent_season(roster = TRUE)) {
+                        current_season = .current_season()) {
   players_basis |>
     dplyr::mutate(espn_id = NA_character_, espn_match_method = NA_character_) |>
     .espn_join(espn_basis, by = "full_name_dob", current_season = current_season) |>
@@ -212,7 +212,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
                        espn_basis,
                        by = c("full_name_dob", "last_name_dob", "full_name_jersey","first_name_dob", "full_name_weight", "full_name"),
                        verbose = getOption("players_espn_join.verbose", TRUE),
-                       current_season = nflreadr::most_recent_season(roster = TRUE)){
+                       current_season = .current_season()){
 
   by <- rlang::arg_match(by)
   if (!"espn_match_method" %in% names(players_basis)) {
@@ -335,7 +335,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 #    experience.
 .espn_plausible <- function(birth_date, espn_dob, rookie_season, last_season,
                             espn_active = NA, espn_experience = NA,
-                            current_season = nflreadr::most_recent_season(roster = TRUE),
+                            current_season = .current_season(),
                             dob_tolerance_days = 1826) {
   birth_date <- as.Date(birth_date)
   espn_dob <- as.Date(espn_dob)
@@ -362,7 +362,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 }
 
 .espn_check_previous <- function(previous, players_basis, espn_basis,
-                                 current_season = nflreadr::most_recent_season(roster = TRUE)) {
+                                 current_season = .current_season()) {
   checked <- previous |>
     dplyr::left_join(
       players_basis |> dplyr::select(gsis_id, birth_date, rookie_season, last_season),
@@ -421,7 +421,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")){
 # ESPN Utils --------------------------------------------------------------
 
 .espn_is_valid_season <- function(season){
-  season %in% seq(2004, nflreadr::most_recent_season(roster = TRUE))
+  season %in% seq(2004, .current_season())
 }
 
 .espn_team_ids <- tibble::tribble(

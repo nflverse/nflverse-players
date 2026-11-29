@@ -196,7 +196,7 @@ players_check_markdown <- function(check) {
     .check_row(
       "duplicated_ids",
       id,
-      if (any(!known)) {
+      if (!all(known)) {
         "error"
       } else if (any(known)) {
         "warning"

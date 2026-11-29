@@ -220,7 +220,7 @@ players_dry_run <- function(code, dir = file.path("build", "dry_run")) {
 ) {
   dir <- .dry_run_dir()
   if (is.null(dir)) {
-    return(nflversedata::nflverse_save(
+    return(.nflverse_save(
       data,
       file_name = file_name,
       nflverse_type = nflverse_type,
@@ -246,7 +246,7 @@ players_dry_run <- function(code, dir = file.path("build", "dry_run")) {
 ) {
   dir <- .dry_run_dir()
   if (is.null(dir)) {
-    return(nflversedata::nflverse_upload(file_paths, tag = tag, repo = repo))
+    return(.nflverse_upload(file_paths, tag = tag, repo = repo))
   }
   out_dir <- .ensure_dir(file.path(dir, tag))
   file.copy(file_paths, out_dir, overwrite = TRUE)
@@ -270,3 +270,9 @@ players_dry_run <- function(code, dir = file.path("build", "dry_run")) {
   }
   invisible(TRUE)
 }
+
+# Thin wrappers around functions of other packages. Tests mock these instead
+# of the namespaces of other packages.
+.current_season <- function() nflreadr::most_recent_season(roster = TRUE)
+.nflverse_save <- function(...) nflversedata::nflverse_save(...)
+.nflverse_upload <- function(...) nflversedata::nflverse_upload(...)

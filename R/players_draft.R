@@ -200,7 +200,7 @@ players_draft_release <- function(overwrite = !interactive()){
   .download_release_files(
     tag = "draft",
     prefix = "draft_",
-    seasons = seq(1974, nflreadr::most_recent_season(roster = TRUE)),
+    seasons = seq(1974, .current_season()),
     dir = "draft",
     overwrite = overwrite
   )

@@ -162,17 +162,9 @@ local_release_env <- function(
       components[[type]]
     },
     players_manual_ids_fetch = function() manual,
-    .env = env
-  )
-  testthat::local_mocked_bindings(
-    most_recent_season = function(...) current_season,
-    .package = "nflreadr",
-    .env = env
-  )
-  testthat::local_mocked_bindings(
-    nflverse_save = function(...) stop("Tried to upload!"),
-    nflverse_upload = function(...) stop("Tried to upload!"),
-    .package = "nflversedata",
+    .current_season = function() current_season,
+    .nflverse_save = function(...) stop("Tried to upload!"),
+    .nflverse_upload = function(...) stop("Tried to upload!"),
     .env = env
   )
   dir <- withr::local_tempdir(.local_envir = env)
@@ -187,4 +179,25 @@ local_release_env <- function(
 
 read_dry_run <- function(dir, tag, file) {
   readRDS(file.path(dir, tag, paste0(file, ".rds")))
+}
+
+# players_check() -------------------------------------------------------------
+
+check_status <- function(check, name, id = NA_character_) {
+  row <- check[check$check == name & (is.na(id) | check$id_type %in% id), ]
+  stopifnot(nrow(row) == 1)
+  row$status
+}
+
+new_players <- function(...) {
+  fixture(
+    list(
+      gsis_id = c("00-0000001", "00-0000002", "00-0000003"),
+      display_name = c("A", "B", "C"),
+      esb_id = c("AAA000001", "BBB000002", "CCC000003"),
+      pfr_id = c("DoexJo00", "RoexJi00", NA),
+      espn_id = c("1", "2", NA)
+    ),
+    ...
+  )
 }
