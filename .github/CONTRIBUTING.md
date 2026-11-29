@@ -1,135 +1,189 @@
 # Contributing to nflverse.players
 
-This outlines how to propose a change to **player IDs** maintained by 
-nflverse.players.
+Most contributions are corrections of player IDs. They don't need any code:
+you edit one JSON file, open a pull request, and an automated check shows what
+your change does to the data. This guide explains how, for people and for
+coding agents.
+
+- [Scope](#scope): which sources and IDs belong in this dataset
+- [Fix a wrong or missing ID](#fix-a-wrong-or-missing-id): the manual
+  overwrite file, its rules, and how to check your change
+- [Change code](#change-code): for changes of the pipeline itself
 
 ## Scope
 
-The players dataset maintained by this package aims to be the single source of 
-truth when it comes to NFL player IDs across various sources (relevant to the 
-nflverse). The following source IDs and information are considered in-scope for 
-nflverse.players:
+The players dataset aims to be the single source of truth for NFL player IDs
+across the sources that are relevant to the nflverse. In scope are
 
-- Basic player information e.g. name, height, weight, age, date of birth, 
-years experience, college, status, position, headshot image (mostly from GSIS)
-- Draft information: draft year, draft round, draft pick, draft team (from PFR)
-- PFF position and status information
-- Primary source IDs from:
-  - NFL (`gsis_id`, `smart_id`) - `gsis_id` is the primary key
-  - Pro Football Reference (`pfr_id`)
-  - Pro Football Focus (`pff_id`)
-  - Over The Cap (`otc_id`)
-  - Elias Sports Bureau (`esb_id`)
-  - ESPN (`espn_id`)
-  <!-- potential sources?
-  - SportRadar (`sportradar_id`)
-  -->
+- basic player information, e.g. name, height, weight, age, date of birth,
+  years of experience, college, status, position, headshot (mostly from the
+  NFL),
+- draft information: draft year, round, pick, and team,
+- PFF position and status,
+- IDs of these sources:
+  - NFL: `gsis_id` (the primary key), `smart_id`, `esb_id` (Elias Sports
+    Bureau), and `nfl_id` (Next Gen Stats)
+  - Pro Football Reference: `pfr_id`
+  - Pro Football Focus: `pff_id`
+  - Over The Cap: `otc_id`
+  - ESPN: `espn_id`
 
-Of note, the following sources are considered _not_ in the nflverse.players scope:
-  - FantasyData
-  - DraftKings
-  - FanDuel
-  - Sleeper
-  - Fleaflicker
-  - CBS
-  - Yahoo
-  - MyFantasyLeague
+Not in scope are FantasyData, DraftKings, FanDuel, Sleeper, Fleaflicker, CBS,
+Yahoo, and MyFantasyLeague. Many of these can be found in the
+[ffverse player universe](https://github.com/dynastyprocess/data).
 
-Many of these can be found in the [ffverse player universe](https://github.com/dynastyprocess/data). 
+## Fix a wrong or missing ID
 
-## Contribute Player ID Corrections or Additions
+The pipeline matches IDs automatically (see [PIPELINE.md](../PIPELINE.md)).
+That will never be perfect, so there will always be wrong or missing IDs.
+**This is where we are looking for contributions!**
 
+Every correction goes into
+[`inst/players_manual_overwrite.json`](../inst/players_manual_overwrite.json).
+It is the final word on IDs: an ID in this file overwrites whatever the
+automatic matching found, and an ID that the file assigns to a player is never
+matched to another player.
 
-This data pipeline is fully automated via GitHub Actions. Since the workflows 
-can't be perfect, there will always be mismatches or missing IDs - **this is
-where we are looking for contributions**!
+### In short
 
-nflverse.players provides a mechanism to overwrite each ID with a manual correction 
-without having to change or add code.
+1. Find the player's `gsis_id`, e.g. by name in `nflreadr::load_players()`.
+2. Edit `inst/players_manual_overwrite.json` following the
+   [rules](#rules-of-the-file) below. You can do this on the GitHub website,
+   no R needed.
+3. Open a pull request. Say which player you mean and link the player's pages
+   (see [Review](#review)).
+4. Wait for the comment "Players data check" on your pull request. It shows
+   the checks and every ID your change moves. Fix any errors it reports.
 
-Manual corrections are located in the file `inst/players_manual_overwrite.json`.
-**If you would like to contribute player ID corrections or additions, that file 
-is what you have to edit!**
+### Rules of the file
 
-As of Monday, October 7th, 2024, the first 3 entries of that file look like this
+The file is a JSON array with one object per player.
+
+- **`gsis_id` is the key.** Every object has a `gsis_id`, and every `gsis_id`
+  appears at most once. To change another ID of a player who is already in the
+  file, edit that player's object instead of adding a second one.
+- **Only these IDs can be set:** `pfr_id`, `pff_id`, `espn_id`, `otc_id`,
+  `nfl_id`. `esb_id` and `smart_id` come from the NFL and can't be overwritten.
+- **All values are strings**, numeric IDs too: `"espn_id": "4685248"`, not
+  `"espn_id": 4685248`.
+- **`""` removes an ID.** Use it for a wrong ID if you don't know the right
+  one. Omitting an ID means "keep what the automatic matching found".
+- **Sorted by `gsis_id` in descending order.** Placeholder keys (see below)
+  come first, then the `00-` IDs from newest to oldest.
+- **Formatted like `jsonlite::write_json(pretty = TRUE)`**: two spaces of
+  indentation, `gsis_id` first in each object.
+- **Players without a `gsis_id`** (often rookies in the offseason) are listed
+  with their `esb_id` as placeholder key, e.g. `"WIL752823"`. You can use it as
+  key. Once the NFL assigns a `gsis_id`, the entry moves to it automatically.
+
+Example: the first entry sets a PFR ID, the second removes a wrong ESPN ID.
+
 ```json
 [
   {
-    "gsis_id": "00-0039908",
-    "pfr_id": "JenkKr01"
+    "gsis_id": "WAS569019",
+    "espn_id": ""
   },
   {
-    "gsis_id": "00-0039856",
-    "pfr_id": "JackKh00"
-  },
-  {
-    "gsis_id": "00-0039437",
-    "pfr_id": "JohnCo02"
-  },
+    "gsis_id": "00-0041530",
+    "pfr_id": "CampDJ01"
+  }
+]
 ```
 
-Our code will go through all gsis_ids (that's our primary key) and overwrite the 
-associated other IDs - in this example the pfr_ids. The code won't care if the current 
-ID is missing or wrong. It will overwrite regardless! If you would like to remove
-an incorrect ID, you need to "overwrite" with an empty string `""`!
+IDs must match the format of their source. The check rejects anything else
+(e.g. an ESPN ID in `pfr_id`, or a URL instead of an ID).
 
-We store this file as JSON because it makes it easy to identify and review changes, and 
-it nicely groups together related IDs for a specific player.
+| ID | Format | Example | Player page |
+|---|---|---|---|
+| `gsis_id` | `00-` and 7 digits, or a placeholder (3 letters and 6 digits) | `00-0041530`, `WIL752823` | |
+| `pfr_id` | letters, then 1 to 3 digits | `CampDJ01` | `https://www.pro-football-reference.com/players/C/CampDJ01.htm` (the folder is the first letter of the ID) |
+| `espn_id` | digits | `4685248` | `https://www.espn.com/nfl/player/_/id/4685248` |
+| `pff_id`, `otc_id`, `nfl_id` | digits | `144356` | |
 
-### Pull request (PR) process
+To keep the order and formatting after editing in R, sort and write the file
+like this:
 
-*NOTE: The following bullets describe the workflow in R, but you can also do all
-of this directly from the browser on the GitHub website*
+```r
+manual <- jsonlite::read_json("inst/players_manual_overwrite.json")
+manual <- manual[order(vapply(manual, \(x) x$gsis_id, ""), decreasing = TRUE)]
+jsonlite::write_json(
+  manual,
+  "inst/players_manual_overwrite.json",
+  pretty = TRUE,
+  auto_unbox = TRUE
+)
+```
 
-- Fork the package and clone onto your computer. If you haven't done this before, 
-we recommend using `usethis::create_from_github("nflverse/nflverse-players", fork = TRUE)`.
+### Check your change
 
-- Create a Git branch for your pull request (PR). 
-We recommend using `usethis::pr_init("brief-description-of-change")`.
-
-- Make your changes, commit to git, and then create a PR by running 
-`usethis::pr_push()`, and following the prompts in your browser. The title of 
-your PR should briefly describe the change.
-
-Possible changes to this file could be either a new 3rd party ID to an already 
-existing gsis_id, i.e. an addition of a line to an existing group, or a new entry 
-for a previously unlisted gsis_id. **The file is sorted in descending order by 
-gsis_id, so newer IDs are at the top!**
-
-### Data Quality Checks
-
-The quality of the data has top priority. Every pull request runs the workflow
-"Check Players Data". It builds the full players dataset with your changes,
-checks it, and writes a report to the summary page of the workflow run (click
-"Details" next to the check, then "Summary"). The report lists
+Every pull request runs the workflow "Check Players Data". It needs no
+secrets, so it also runs for pull requests from forks. It builds the full
+dataset from the released data with your version of the file, and posts a
+comment "Players data check" on the pull request (updated on every push). The
+comment lists
 
 - the result of every check,
-- every ID that your changes of the manual overwrite file change, with the
-  player's name, so you can verify that you changed what you wanted to change,
+- every ID that your change of the file moves, with the player's name, so you
+  can verify that you changed what you wanted to change,
 - a summary of all differences to the released dataset.
 
-The check fails if your changes introduce a problem, e.g.
+The check fails if your change introduces one of these problems:
 
-1. an ID that is already connected to another player (duplicated IDs),
-2. the same ID assigned to more than one player in the manual overwrite file,
-3. an ID with an invalid format (e.g. an ESPN ID in the `pfr_id` field, or a
-   URL instead of an ID),
-4. an entry that has no effect.
+- an ID that already belongs to another player,
+- the same ID assigned to more than one player in the file,
+- the same `gsis_id` listed twice,
+- an ID with an invalid format,
+- an entry that doesn't show up in the built data.
 
-Problems that already existed before your pull request are reported as warnings
-and don't fail the check. If a check fails, we will help you resolve the issues!
+Problems that already existed before your pull request are warnings and don't
+fail the check. An entry whose `gsis_id` isn't in the data (yet) is a warning
+too: it does nothing until the player appears, then it applies automatically.
 
-Pull requests that change the matching code are additionally tested with the
-complete pipeline (this needs access to our data sources). For pull requests
-from forks, a maintainer starts that test after reviewing the code.
+If a check fails and you don't know why, ask in the pull request. We're happy
+to help!
 
-### Review Process
+To run the same check locally (needs R and the package's dependencies, no
+secrets), run this from the root of the repo:
 
-There is no way to automatically verify the IDs you have changed or added. 
-So we need your help! Please help us verify the new ID as best you can by
+```sh
+Rscript build/pr_check.R
+```
 
-- giving us a brief explanation of which player you are referring to,
-- providing links to the related pfr, pff, espn, or otc player websites.
+It writes the report to `build/pr_check/report.md` and fails if a check
+fails. It compares with the file on `origin/master`. If `origin` is your fork,
+point it to the upstream version instead:
+
+```sh
+git show upstream/master:inst/players_manual_overwrite.json > base.json
+PLAYERS_BASE_JSON=base.json Rscript build/pr_check.R
+```
+
+### Review
+
+The check verifies that your change is consistent, not that the IDs are
+right. So we need your help: in the pull request,
+
+- name the player you mean (name, team, seasons),
+- link the player's pages on the sources you changed (PFR, ESPN, PFF, OTC).
+
+## Change code
+
+Changes of the pipeline itself are welcome, too.
+
+- Read [PIPELINE.md](../PIPELINE.md) first. It explains how the data is built,
+  matched, checked, and released.
+- Coding agents: [AGENTS.md](../AGENTS.md) has the rules for this repo
+  (style, tests, and what must never run by accident). It applies to humans
+  as well.
+- Tests run offline: `devtools::test()`. Fix a single wrong ID with an entry
+  in the JSON file, never with player-specific code in the matching.
+- Never call functions that release data outside `players_dry_run()`. They
+  upload to the public releases that nflverse users load.
+- Pull requests get the data check described above. Changes of the PFR or
+  ESPN matching are also tested with the complete pipeline ("Dry Run Players
+  Data"), which needs our secrets. For pull requests from forks, a maintainer
+  starts it after reviewing the code.
 
 ## Code of Conduct
 
