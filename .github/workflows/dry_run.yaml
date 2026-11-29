@@ -50,8 +50,10 @@ concurrency:
 
 jobs:
   dry_run:
-    # fork PRs have no access to secrets
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # fork and Dependabot PRs have no access to secrets
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     container: ghcr.io/nflverse/r-runner:latest
     env:
@@ -101,7 +103,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: players-dry-run
           path: build/dry_run
