@@ -35,8 +35,9 @@ flowchart LR
   G -->|fail| X[nothing is released]
 ```
 
-The workflow "Update Players Data" runs every night (8:07 UTC) and goes
-through these steps in order:
+The workflow "Update Players Data" runs every night, in New York time
+(schedule: <https://status.nflverse.com>), and goes through these steps in
+order:
 
 1. **Raw data.** NFL rosters, draft, PFF, ESPN, and NGS data are downloaded
    and stored as release files per season (tags `raw_roster`, `draft`,
