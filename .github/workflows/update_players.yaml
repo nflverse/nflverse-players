@@ -1,7 +1,7 @@
+# Started by guga31bb's crontab via workflow_dispatch, in New York time
+# (schedule: https://status.nflverse.com). GitHub's schedule started it hours
+# late, and both together would run every update twice.
 on:
-  schedule:
-    # Every day at 8:07 UTC/4:07 ET
-    - cron:  '7 8 * * *'
   workflow_dispatch:
     inputs:
       season_rebuild:
