@@ -1,6 +1,6 @@
 # Plan 1: `esb_id` as the internal key
 
-Status: step 0 merged (#46). Steps A–G implemented in one PR on branch `esb-key-refactor`; H in progress, then I. Do this before [Plan 2](plan_dcf_patches.md).
+Status: done. Step 0 merged as #46, steps A–H as #47, rolled out (I) on 2026-12-11. Do this before [Plan 2](plan_dcf_patches.md).
 
 ## How to work on this plan
 
@@ -65,12 +65,12 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
   - Turn the existing placeholder tests into one behavior: a player who gets a `gsis_id` between two runs keeps their PFR/ESPN match and manual entry, and the reconcile report says "kept".
   - One test for a fallback player who later gets an `esb_id`.
 - [x] **G. Docs.** PIPELINE.md (key in "The big picture", step 2 and matching), roxygen of `players_basis_release()`, `players_pfr_release()`, `players_espn_release()`, `players_diff()`, `players_check()`, then `devtools::document()`.
-- [ ] **H. Validation**
+- [x] **H. Validation**
   1. `devtools::test()` (read the FAIL count).
   2. `Rscript build/pr_check.R`: no ID moves compared with the released data.
   3. `Rscript build/dry_run.R` (needs PFR/OTC secrets): PFR and ESPN reconcile reports show 0 changed or removed matches because of the migration, and `players_diff(released, dry)` shows only normal daily changes.
   4. Before/after on the same inputs: `.previous_mapping()` always loads the live release, so dry run inputs change every night. Run the dry run on master and on the branch on the same day, with cached raw data (`overwrite = FALSE`), and compare all columns of both results (the option of step 0), not only IDs. Expected: no difference.
-- [ ] **I. Rollout.** Steps A–G go into one PR, one commit per step or several, validated by H on that PR: B, C and D only make sense together, the tests (F) change with them, and every merge goes live in the next nightly run. After merging, start "Update Players Data" manually once with the default `max_change_share`, before the droplet's nightly run. The 5% gate is the safety net: a wrong migration releases nothing.
+- [x] **I. Rollout.** Steps A–G go into one PR, one commit per step or several, validated by H on that PR: B, C and D only make sense together, the tests (F) change with them, and every merge goes live in the next nightly run. After merging, start "Update Players Data" manually once with the default `max_change_share`, before the droplet's nightly run. The 5% gate is the safety net: a wrong migration releases nothing.
 
 ## Risks
 
@@ -85,3 +85,4 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
 - 2026-12-11: step 0 merged as #46. Decided to put A–G into one PR (see I).
 - 2026-12-11: A–G implemented on `esb-key-refactor`. Deviations from the plan: no separate missing-key check (a missing key implies a missing `gsis_id`, which `missing_gsis_id` already reports); the basis guard (E) is the `players_check()` check `gsis_id_changes` (warning), so it runs for basis and the full dataset; the key duplicate check only reports what duplicated `esb_id`s/`gsis_id`s don't already explain; manual entries for the same player via placeholder and new `gsis_id` are now a `manual_duplicated_keys` error (before, the placeholder entry was silently ignored). `air` formatting of PFR/ESPN/manual overwrite code is a separate commit. Validation so far: `devtools::test()` 0 failures; `build/pr_check.R` 0 changes vs released; full dataset built with master and branch code from the same released components is identical in all columns; local ESPN dry run: 18,085 kept, 0 changed/removed. PFR dry run: CI dry run on the PR.
 - 2026-12-11: PR #47 opened, CI green (dry run: PFR 23,192 / ESPN 18,085 kept, 0 changed), approved by Ben's review agent with notes. Addressed: old keys in `players_check()`/`players_diff()` are translated through the new data (`.with_keys()`), so a player without `esb_id` who gets one isn't dropped; `manual_duplicated_keys` for placeholder + new `gsis_id` is a warning (only the same `gsis_id` listed twice is an error), so a data change alone can't block the nightly release. Left as is: `players_manual_ids_clean()` still joins by `gsis_id` (works; plan 2 replaces it).
+- 2026-12-11: #47 merged (e507b82). Manual "Update Players Data" run with the default `max_change_share` passed (run 48857407433): PFR 23,192 and ESPN 18,085 kept, 0 added/changed/removed; full dataset check only warned about the 14 known `manual_unknown_keys`. Plan done.
