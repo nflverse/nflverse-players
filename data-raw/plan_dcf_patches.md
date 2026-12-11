@@ -65,7 +65,7 @@ evidence: https://...
 - [ ] **6. Exported functions.** `players_manual_overwrite()`, `players_manual_ids_fetch()`, `players_manual_ids_clean()` change or go away. Use the `r-lifecycle` skill, or replace them directly if nobody outside uses them (no callers found in the local repos on 2026-12-11). Update the fallback GitHub URL, `README.md` function list, `devtools::document()`.
 - [ ] **7. Tests.** Reader errors as snapshots. One end-to-end test with an ID patch and a patch of another value through `local_release_env()`. One test each for obsolete and doesn't-fit. Adapt tests that read the JSON.
 - [ ] **8. Docs.** CONTRIBUTING ("Fix a wrong or missing ID": format, examples, reason/evidence, how to find the `esb_id`), PIPELINE.md ("Manual overwrites", mermaid diagram), AGENTS.md (rules about the JSON, sorting, `write_json`).
-- [ ] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. A dry run, because reserved IDs reach the matching.
+- [ ] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. Patches of other values only show up if `pr_check.R` uses the option of `players_diff()` that compares other columns (Plan 1, step 0). A dry run, because reserved IDs reach the matching.
 - [ ] **10. Follow-up.** One PR with a real birth date patch to test the whole flow.
 
 ## Rollout
