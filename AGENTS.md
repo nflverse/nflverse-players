@@ -28,7 +28,7 @@ Release functions publish to public GitHub releases that nflverse users load.
 - Required status checks on `master`: "Check in R release" and "Check players data". Renaming these jobs or adding path filters to them blocks every merge. Update branch protection at the same time.
 - Never run pull request code with secrets automatically (no `pull_request_target` with a checkout of the PR). Fork PRs get the no-secret data check. The dry run for forks is started manually after code review.
 - `pr_comment.yaml` uses `workflow_run`, which only runs from the default branch. Changes to it can't be tested in the PR that makes them.
-- `setup-r-dependencies` resolves all dependencies for its pandoc check, even with `dependencies: '"hard"'`. Jobs without a token need pandoc set up first or `install-pandoc: false`.
+- All jobs run in the `ghcr.io/nflverse/r-runner` image (see [nflverse/actions](https://github.com/nflverse/actions)). Packages that every job needs belong in the image's `packages.txt`, not in a job-time install step.
 
 ## Package development
 
