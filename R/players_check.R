@@ -6,9 +6,9 @@
 #' of their changes before a merge.
 #'
 #' Problems that a change introduces are errors. Problems that already exist
-#' in the released data (`old`) or in the base version of the manual overwrite
-#' file (`old_manual_ids`) are warnings. This way, a check doesn't block a
-#' change for problems it didn't create.
+#' in the released data (`old`) or in the base version of the patch files
+#' (`old_patches`) are warnings. This way, a check doesn't block a change for
+#' problems it didn't create.
 #'
 #' @details
 #' The following checks are run.
@@ -28,20 +28,23 @@
 #'  `esb_id` never changes) might be wrong.}
 #'  \item{`id_changes`}{Only with `old`. Share of released IDs that were
 #'  changed or removed. Error if more than `max_change_share` per ID type.}
-#'  \item{`manual_*`}{Only with `manual_ids`. Entries of the manual overwrite
-#'  file must have unique keys, must not assign the same ID twice, must have
-#'  valid IDs, and must be applied in `new` (i.e. `new` must contain the
-#'  overwrites). Keys that don't exist in `new` are a warning only because
-#'  they do nothing. So are entries for both the placeholder and the new
-#'  `gsis_id` of a player: the entry of the new `gsis_id` applies.}
+#'  \item{`patch_*`}{Only with `patches`. A player and column must have one
+#'  patch only, an ID must not be assigned twice, and IDs must be valid.
+#'  Every patch must be applied in `new`: `new` must have the value of ID
+#'  patches, and patches of other values must have a result in the attribute
+#'  `"players_patch_results"` (see [players_build_dataset()]), otherwise the
+#'  check fails even for old patches. Warnings: keys that don't exist in `new`
+#'  (the patch does nothing), obsolete patches (`new` has the value without
+#'  the patch), and patches of other values that don't fit (the value is
+#'  neither `from` nor `to`).}
 #' }
 #'
 #' @param new Players data to check.
 #' @param old Released players data to compare with. Optional.
-#' @param manual_ids Manual overwrites (see [players_manual_ids_fetch()]) that
-#'   were applied to `new`. Optional.
-#' @param old_manual_ids Base version of `manual_ids`, e.g. of the target
-#'   branch of a pull request. Optional.
+#' @param patches Patches (see [players_patches()]) that were applied to
+#'   `new`. Optional.
+#' @param old_patches Base version of `patches`, e.g. of the target branch of
+#'   a pull request. Optional.
 #' @param max_change_share Largest share of dropped players or changed IDs
 #'   that is accepted. Defaults to the environment variable
 #'   `PLAYERS_MAX_CHANGE_SHARE` or `0.05`.
@@ -56,10 +59,11 @@
 players_check <- function(
   new,
   old = NULL,
-  manual_ids = NULL,
-  old_manual_ids = NULL,
+  patches = NULL,
+  old_patches = NULL,
   max_change_share = .max_change_share()
 ) {
+  patch_results <- attr(new, "players_patch_results")
   new <- .check_prepare(new)
   old <- if (!is.null(old)) .check_prepare(old)
   # players are compared by key (see .player_key())
@@ -74,7 +78,9 @@ players_check <- function(
     if (!is.null(old)) .check_dropped_players(new, old, max_change_share),
     if (!is.null(old)) .check_gsis_changes(new, old),
     if (!is.null(old)) .check_id_changes(new, old, max_change_share),
-    if (!is.null(manual_ids)) .check_manual(new, manual_ids, old_manual_ids)
+    if (!is.null(patches)) {
+      .check_patches(new, patches, old_patches, patch_results)
+    }
   )
   class(out) <- c("players_check", class(out))
   out
@@ -390,37 +396,16 @@ players_check_markdown <- function(check) {
   dplyr::bind_rows(rows)
 }
 
-.check_manual <- function(new, manual_ids, old_manual_ids = NULL) {
-  manual_ids <- tibble::as_tibble(manual_ids) |> .convert_ids()
-  ids <- intersect(overwrite_ids(), names(manual_ids))
-  long <- function(m) {
-    m |>
-      dplyr::select(
-        tidyselect::any_of(c("gsis_id", "key")),
-        tidyselect::all_of(ids)
-      ) |>
-      dplyr::mutate(dplyr::across(tidyselect::all_of(ids), as.character)) |>
-      tidyr::pivot_longer(
-        tidyselect::all_of(ids),
-        names_to = "id_type",
-        values_to = "value"
-      ) |>
-      dplyr::filter(!is.na(value))
-  }
-  entries <- long(manual_ids)
-  known_entry <- if (!is.null(old_manual_ids)) {
-    old_entries <- long(tibble::as_tibble(old_manual_ids) |> .convert_ids())
-    paste(entries$gsis_id, entries$id_type, entries$value) %in%
-      paste(old_entries$gsis_id, old_entries$id_type, old_entries$value)
+.check_patches <- function(new, patches, old_patches = NULL, results = NULL) {
+  patches$key <- .patch_keys(patches, new)
+  n <- nrow(patches)
+  patch_id <- .patch_id(patches)
+  # "new" patches aren't in the base version of the patch file
+  known <- if (!is.null(old_patches)) {
+    patch_id %in% .patch_id(old_patches)
   } else {
-    rep(FALSE, nrow(entries))
+    rep(FALSE, n)
   }
-  known_key <- if (!is.null(old_manual_ids)) {
-    manual_ids$gsis_id %in% old_manual_ids$gsis_id
-  } else {
-    rep(FALSE, nrow(manual_ids))
-  }
-
   status <- function(problem, known) {
     if (any(problem & !known)) {
       "error"
@@ -430,102 +415,120 @@ players_check_markdown <- function(check) {
       "pass"
     }
   }
+  shown <- c("esb_id", "gsis_id", "key", "column", "from", "to", "source")
+  rows <- match(patches$key, new$key)
+  is_id <- patches$column %in% overwrite_ids()
 
-  # two entries for the same player: only one of them applies. Entries for a
-  # placeholder and the new gsis_id of a player are a warning only:
-  # .manual_keys() applies the entry of the new gsis_id, and the duplicate can
-  # appear through a data change alone, without a change of the file.
-  keys <- .translate_key(manual_ids$gsis_id, new)
-  dup_key <- keys %in% keys[duplicated(keys)]
-  dup_gsis <- manual_ids$gsis_id %in%
-    manual_ids$gsis_id[duplicated(manual_ids$gsis_id)]
-
-  # keys that don't exist in the data do nothing (typo?)
-  unknown_key <- !keys %in% new$key
+  # two patches for the same player and column: only one of them applies
+  pair <- paste(patches$key, patches$column)
+  dup <- pair %in% pair[duplicated(pair)]
 
   # the same ID assigned to more than one player
-  assigned <- entries[entries$value != "", ]
-  dup_value <- paste(assigned$id_type, assigned$value) %in%
-    paste(assigned$id_type, assigned$value)[duplicated(paste(
-      assigned$id_type,
-      assigned$value
-    ))]
+  assigns <- is_id & !is.na(patches$to)
+  value <- paste(patches$column, patches$to)
+  assigned <- unique(data.frame(key = patches$key, value = value)[assigns, ])
+  dup_value <- assigns & value %in% assigned$value[duplicated(assigned$value)]
 
   formats <- .id_formats()
-  invalid <- entries$value != "" &
-    !mapply(\(v, t) grepl(formats[[t]], v), entries$value, entries$id_type)
+  invalid <- logical(n)
+  invalid[which(assigns)] <- !vapply(
+    which(assigns),
+    \(i) grepl(formats[[patches$column[i]]], patches$to[i]),
+    logical(1)
+  )
 
-  # every entry must be applied (catches data that was built without
-  # overwrites)
-  translated <- manual_ids |>
-    dplyr::mutate(key = .manual_keys(manual_ids, new)) |>
-    dplyr::filter(!is.na(key)) |>
-    long()
-  lookup <- new |>
-    dplyr::select("key", tidyselect::any_of(ids)) |>
-    tidyr::pivot_longer(
-      -"key",
-      names_to = "id_type",
-      values_to = "actual"
+  # keys that don't exist in the data do nothing (yet)
+  unknown_key <- is.na(rows)
+
+  # Every patch must be applied (catches data that was built without patches).
+  # The final data must have the value of ID patches, patches of other values
+  # must have a result (they don't apply if they don't fit).
+  actual <- rep(NA_character_, n)
+  for (col in intersect(overwrite_ids(), names(new))) {
+    i <- which(patches$column == col & !unknown_key)
+    actual[i] <- as.character(new[[col]][rows[i]])
+  }
+  result <- if (!is.null(results)) {
+    results$status[match(patch_id, .patch_id(results))]
+  } else {
+    rep(NA_character_, n)
+  }
+  not_applied <- !unknown_key &
+    ifelse(
+      is_id,
+      patches$column %in% names(new) & !.is_value(actual, patches$to),
+      is.na(result)
     )
-  applied <- translated |>
-    dplyr::inner_join(lookup, by = c("key", "id_type")) |>
-    dplyr::mutate(
-      expected = dplyr::na_if(value, ""),
-      ok = (is.na(expected) & is.na(actual)) |
-        (!is.na(expected) & !is.na(actual) & expected == actual)
-    )
-  not_applied <- applied[!applied$ok, ]
+  obsolete <- result %in% "obsolete"
+  not_fitting <- result %in% "not_fitting"
 
   dplyr::bind_rows(
     .check_row(
-      "manual_duplicated_keys",
+      "patch_duplicated",
       NA_character_,
-      status(dup_key, known_key | !dup_gsis),
-      sum(dup_key),
-      paste(
-        sum(dup_key),
-        "entries for a player who has another entry (gsis_id listed twice, or",
-        "both the placeholder and the new gsis_id)"
-      ),
-      manual_ids[dup_key, ]
+      status(dup, known),
+      sum(dup),
+      paste(sum(dup), "patches of a player and column that another patch has"),
+      patches[dup, shown]
     ),
     .check_row(
-      "manual_unknown_keys",
+      "patch_duplicated_ids",
       NA_character_,
-      # harmless, the entry does nothing (yet). Often players that are not in
+      status(dup_value, known),
+      sum(dup_value),
+      paste(sum(dup_value), "patches assign an ID that another patch assigns"),
+      patches[dup_value, shown]
+    ),
+    .check_row(
+      "patch_invalid_ids",
+      NA_character_,
+      status(invalid, known),
+      sum(invalid),
+      paste(sum(invalid), "patches with an invalid ID"),
+      patches[invalid, shown]
+    ),
+    .check_row(
+      "patch_not_applied",
+      NA_character_,
+      if (any(not_applied)) "error" else "pass",
+      sum(not_applied),
+      paste(sum(not_applied), "patches are not reflected in the data"),
+      dplyr::mutate(patches[not_applied, shown], actual = actual[not_applied])
+    ),
+    .check_row(
+      "patch_unknown_keys",
+      NA_character_,
+      # harmless, the patch does nothing (yet). Often players that are not in
       # the released data yet.
       if (any(unknown_key)) "warning" else "pass",
       sum(unknown_key),
       paste(
         sum(unknown_key),
-        "entries with a gsis_id that doesn't exist in the data"
+        "patches with a key that doesn't exist in the data"
       ),
-      manual_ids[unknown_key, ]
+      patches[unknown_key, shown]
     ),
     .check_row(
-      "manual_duplicated_ids",
+      "patch_obsolete",
       NA_character_,
-      status(dup_value, known_entry[entries$value != ""]),
-      sum(dup_value),
-      paste(sum(dup_value), "entries assign an ID that another entry assigns"),
-      assigned[dup_value, ]
+      if (any(obsolete)) "warning" else "pass",
+      sum(obsolete),
+      paste(
+        sum(obsolete),
+        "patches are obsolete (the data has their value without them)"
+      ),
+      patches[obsolete, shown]
     ),
     .check_row(
-      "manual_invalid_ids",
+      "patch_not_fitting",
       NA_character_,
-      status(invalid, known_entry),
-      sum(invalid),
-      paste(sum(invalid), "entries with an invalid ID"),
-      entries[invalid, ]
-    ),
-    .check_row(
-      "manual_not_applied",
-      NA_character_,
-      if (nrow(not_applied) > 0) "error" else "pass",
-      nrow(not_applied),
-      paste(nrow(not_applied), "entries are not reflected in the data"),
-      not_applied |> dplyr::select(gsis_id, id_type, expected, actual)
+      if (any(not_fitting)) "warning" else "pass",
+      sum(not_fitting),
+      paste(
+        sum(not_fitting),
+        "patches don't fit (the value is neither `from` nor `to`)"
+      ),
+      patches[not_fitting, shown]
     )
   )
 }

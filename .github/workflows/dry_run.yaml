@@ -32,7 +32,8 @@ on:
     branches: [main, master]
     paths:
       - 'R/**'
-      - 'inst/players_manual_overwrite.json'
+      - 'inst/players_patches.dcf'
+      - 'inst/players_id_crosswalk.csv'
       - 'build/dry_run.R'
       - '.github/workflows/dry_run.yaml'
 

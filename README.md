@@ -51,18 +51,17 @@ around the draft.
 - `players_download()`: download components from the `players_components`
   release tag of this repo
 - `players_check()`: data checks that gate the releases (duplicated and
-  invalid IDs, dropped players, large changes, manual overwrites)
+  invalid IDs, dropped players, large changes, patches)
 - `players_diff()`: compare two versions of the players data
 - `players_dry_run()`: run any of the above without uploading anything
 - `players_validate()`: find duplicated IDs in a table
-- `players_manual_overwrite()`, `players_manual_ids_fetch()`,
-  `players_manual_ids_clean()`: apply, load, and clean up the manual ID
-  overwrites
+- `players_patches()`: load the patches of single values and the ID
+  crosswalk
 
 ## Wrong or missing IDs
 
-Automatic matching will never be perfect. Wrong or missing IDs are fixed in
-[`inst/players_manual_overwrite.json`](inst/players_manual_overwrite.json),
+Automatic matching will never be perfect. Wrong or missing IDs and other
+values are fixed in [`inst/players_patches.dcf`](inst/players_patches.dcf),
 no code required. The [contribution guide](.github/CONTRIBUTING.md) explains
 how, and which sources are in scope.
 

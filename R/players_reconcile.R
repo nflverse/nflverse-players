@@ -50,9 +50,9 @@
 # @param fresh tibble with key, id, method
 # @param previous tibble with key, id, method, drop_reason (NA = valid)
 # @param keep_previous if FALSE, previous matches are only used for reporting
-# @param reserved tibble with key, id of manual overwrites. An ID that the
-#   manual overwrite file assigns to a player is never matched automatically
-#   to another player. Otherwise the overwrite would create a duplicate.
+# @param reserved tibble with key, id of ID patches. An ID that
+#   an ID patch assigns to a player is never matched automatically to
+#   another player. Otherwise the patch would create a duplicate.
 .reconcile_ids <- function(
   fresh,
   previous,
@@ -78,7 +78,7 @@
   previous$drop_reason[
     is.na(previous$drop_reason) & reserved_conflict(previous)
   ] <-
-    "id_reserved_by_manual_overwrite"
+    "id_reserved_by_patch"
 
   valid_previous <- if (isTRUE(keep_previous)) {
     previous |>
@@ -171,21 +171,11 @@
   list(mapping = mapping, report = report)
 }
 
-# IDs that the manual overwrite file assigns to players (empty strings remove
-# IDs and are not reserved).
-.manual_reserved_ids <- function(
-  id_col,
-  basis,
-  manual_ids = players_manual_ids_fetch()
-) {
-  if (!id_col %in% names(manual_ids)) {
-    return(tibble::tibble(key = character(), id = character()))
-  }
-  tibble::tibble(
-    key = .translate_key(manual_ids$gsis_id, basis),
-    id = as.character(manual_ids[[id_col]])
-  ) |>
-    dplyr::filter(!is.na(id), id != "")
+# IDs that ID patches assign to players (patches that remove an ID don't
+# reserve it)
+.patch_reserved_ids <- function(id_col, basis, patches = players_patches()) {
+  patches <- patches[patches$column == id_col & !is.na(patches$to), ]
+  tibble::tibble(key = .patch_keys(patches, basis), id = patches$to)
 }
 
 .reconcile_report_summary <- function(report, label) {

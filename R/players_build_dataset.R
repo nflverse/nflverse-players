@@ -24,7 +24,7 @@
 #' repos. Aborts without uploading anything if a check fails.
 #' @param old Released players data to compare with. If `NULL` and `release` is
 #' `TRUE`, the released dataset is downloaded. Aborts if it can't be loaded.
-#' @param manual_ids Manual overwrites, see [players_manual_ids_fetch()].
+#' @param patches Patches of single values, see [players_patches()].
 #' @param check If `FALSE`, skip [players_check()]. Only possible if `release`
 #' is `FALSE`.
 #'
@@ -34,13 +34,15 @@
 players_build_dataset <- function(
   release = FALSE,
   old = NULL,
-  manual_ids = players_manual_ids_fetch(),
+  patches = players_patches(),
   check = TRUE
 ) {
   if (isTRUE(release) && !isTRUE(check)) {
     cli::cli_abort("Can't release without checks.")
   }
-  basis <- players_download("basis")
+  basis <- .basis_patched(patches, keep_results = TRUE)
+  value_results <- attr(basis, "players_patch_results")
+  attr(basis, "players_patch_results") <- NULL
 
   pfr <- players_download("pfr") |>
     .mapping_ids(basis, "pfr_id")
@@ -91,15 +93,21 @@ players_build_dataset <- function(
     dplyr::relocate(ngs_position_group, ngs_position, .after = position) |>
     .convert_ids()
 
-  players_full <- players_no_overwrites |>
-    players_manual_overwrite(manual_ids = manual_ids) |>
+  players_full <- .apply_patches(players_no_overwrites, .id_patches(patches))
+  patch_results <- dplyr::bind_rows(
+    value_results,
+    attr(players_full, "players_patch_results")
+  )
+  players_full <- players_full |>
     fix_headshot_url() |>
-    # Manual overwrites can change pfr_ids. Draft data is joined by pfr_id
-    # (pre 2008) so we have to join it again. .join_draft() drops existing
-    # draft variables first to avoid stale draft data of the old pfr_id.
+    # ID patches can change pfr_ids. Draft data is joined by pfr_id (pre 2008)
+    # so we have to join it again. .join_draft() drops existing draft
+    # variables first to avoid stale draft data of the old pfr_id.
     .join_draft(draft) |>
     dplyr::arrange(last_name, first_name, gsis_id) |>
     .convert_ids()
+  attr(players_full, "manual_overwrite") <- TRUE
+  attr(players_full, "players_patch_results") <- patch_results
 
   if (!isTRUE(check)) {
     return(invisible(players_full))
@@ -111,7 +119,7 @@ players_build_dataset <- function(
   check_result <- players_check(
     players_full,
     old = old,
-    manual_ids = manual_ids
+    patches = patches
   )
   attr(players_full, "players_check") <- check_result
 

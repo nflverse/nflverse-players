@@ -127,25 +127,21 @@ expect_no_duplicated_ids <- function(data) {
   expect_equal(duplicated_attrs, character())
 }
 
-new_manual <- function(...) {
+# Patches like players_patches() returns. Key by esb_id or gsis_id.
+new_patches <- function(...) {
   if (...length() == 0) {
-    return(tibble::tibble(
-      gsis_id = character(),
-      espn_id = character(),
-      pfr_id = character(),
-      pff_id = character(),
-      otc_id = character(),
-      nfl_id = character()
-    ))
+    return(.empty_patches())
   }
   fixture(
     list(
+      esb_id = NA_character_,
       gsis_id = NA_character_,
-      espn_id = NA_character_,
-      pfr_id = NA_character_,
-      pff_id = NA_character_,
-      otc_id = NA_character_,
-      nfl_id = NA_character_
+      column = "pfr_id",
+      from = NA_character_,
+      to = NA_character_,
+      reason = "test",
+      evidence = NA_character_,
+      source = "patch"
     ),
     ...
   )
@@ -155,14 +151,14 @@ new_manual <- function(...) {
 # - players_download() returns the given components (and errors for others).
 #   Like in a real dry run, files that an earlier release function of the
 #   same test wrote are preferred unless `local_first = FALSE`.
-# - the manual overwrite file is replaced by `manual`
+# - the patch files are replaced by `patches`
 # - the current season is fixed so that tests don't depend on the date
 # - dry-run mode writes to a temporary directory and any attempt to upload
 #   fails the test
 # Returns the dry-run directory.
 local_release_env <- function(
   components = list(),
-  manual = new_manual(),
+  patches = new_patches(),
   current_season = 2026L,
   env = parent.frame()
 ) {
@@ -183,7 +179,7 @@ local_release_env <- function(
       }
       components[[type]]
     },
-    players_manual_ids_fetch = function() manual,
+    players_patches = function(...) patches,
     .basis_ngs_gsis_ids = function(...) NULL,
     .current_season = function() current_season,
     .nflverse_save = function(...) stop("Tried to upload!"),

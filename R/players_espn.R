@@ -41,13 +41,8 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
     dplyr::mutate(espn_id = as.character(espn_id))
   espn_basis <- .espn_clean_basis(espn_raw)
 
-  players_basis <- players_download("basis")
-  if (!is.null(attr(players_basis, "manual_overwrite"))) {
-    cli::cli_abort(
-      "Your basis data contains manual overwrites. \\
-                   This messes up the complete logic. Please fix."
-    )
-  }
+  patches <- players_patches()
+  players_basis <- .basis_patched(patches)
 
   fresh <- .espn_match(players_basis, espn_basis)
 
@@ -73,7 +68,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
       dplyr::select(key, id = espn_id, method = espn_match_method),
     previous = previous,
     keep_previous = mode == "reconcile",
-    reserved = .manual_reserved_ids("espn_id", players_basis)
+    reserved = .patch_reserved_ids("espn_id", players_basis, patches)
   )
   reconciled$report <- .report_with_gsis(reconciled$report, players_basis)
   .reconcile_report_summary(reconciled$report, "ESPN")

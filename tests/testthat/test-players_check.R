@@ -100,76 +100,104 @@ test_that("changing too many IDs is an error, adding IDs is not", {
   )
 })
 
-test_that("manual entries must be applied", {
-  manual <- new_manual(gsis_id = "00-0000003", pfr_id = "CoexJa00")
-  applied <- players_manual_overwrite(new_players(), manual) |>
-    suppressMessages()
+test_that("ID patches must be applied", {
+  patches <- new_patches(
+    esb_id = c("CCC000003", "AAA000001"),
+    to = c("CoexJa00", NA)
+  )
+  applied <- .apply_patches(new_players(), patches)
 
+  expect_equal(applied$pfr_id, c(NA, "RoexJi00", "CoexJa00"))
   expect_equal(
     check_status(
-      players_check(applied, manual_ids = manual),
-      "manual_not_applied"
+      players_check(applied, patches = patches),
+      "patch_not_applied"
     ),
     "pass"
   )
   expect_equal(
     check_status(
-      players_check(new_players(), manual_ids = manual),
-      "manual_not_applied"
+      players_check(new_players(), patches = patches),
+      "patch_not_applied"
     ),
     "error"
   )
 })
 
-test_that("manual removals must be applied", {
-  manual <- new_manual(gsis_id = "00-0000001", pfr_id = "")
-  applied <- players_manual_overwrite(new_players(), manual) |>
-    suppressMessages()
-  check <- players_check(applied, manual_ids = manual)
-  expect_equal(check_status(check, "manual_not_applied"), "pass")
-})
-
-test_that("manual entries with unknown keys are warnings", {
-  manual <- new_manual(gsis_id = "00-0099999", pfr_id = "CoexJa00")
-  check <- players_check(new_players(), manual_ids = manual)
-  expect_equal(check_status(check, "manual_unknown_keys"), "warning")
-})
-
-test_that("manual entries must not assign an ID twice", {
-  manual <- new_manual(
-    gsis_id = c("00-0000001", "00-0000003"),
-    pfr_id = c("CoexJa00", "CoexJa00")
+test_that("patches of other values must be applied", {
+  patches <- new_patches(
+    esb_id = "AAA000001",
+    column = "display_name",
+    from = "A",
+    to = "Aa"
   )
-  check <- players_check(new_players(), manual_ids = manual)
-  expect_equal(check_status(check, "manual_duplicated_ids"), "error")
+  applied <- .apply_patches(new_players(), patches)
+
+  expect_equal(applied$display_name, c("Aa", "B", "C"))
+  check <- players_check(applied, patches = patches)
+  expect_equal(check_status(check, "patch_not_applied"), "pass")
+  check <- players_check(new_players(), patches = patches)
+  expect_equal(check_status(check, "patch_not_applied"), "error")
 })
 
-test_that("a gsis_id listed twice in the manual file is an error", {
-  manual <- new_manual(
-    gsis_id = c("00-0000001", "00-0000001"),
-    pfr_id = c("CoexJa00", "DoexJo00")
+test_that("obsolete and not fitting patches are warnings", {
+  patches <- new_patches(
+    esb_id = c("AAA000001", "BBB000002", "CCC000003", "DDD000004", "CCC000003"),
+    column = c("pfr_id", "display_name", "display_name", "pfr_id", "pfr_id"),
+    from = c(NA, "x", "C", NA, NA),
+    to = c("DoexJo00", "y", "Cc", "CoexJa00", NA)
   )
-  check <- players_check(new_players(), manual_ids = manual)
-  expect_equal(check_status(check, "manual_duplicated_keys"), "error")
+  applied <- .apply_patches(new_players(), patches)
 
-  # entries for the placeholder and the new gsis_id of the same player
-  manual$gsis_id[1] <- "AAA000001"
-  check <- players_check(new_players(), manual_ids = manual)
-  expect_equal(check_status(check, "manual_duplicated_keys"), "warning")
+  expect_equal(
+    attr(applied, "players_patch_results")$status,
+    # a removed ID is never obsolete
+    c("obsolete", "not_fitting", "applied", "unknown_key", "applied")
+  )
+  expect_equal(applied$display_name, c("A", "B", "Cc"))
+  check <- players_check(applied, patches = patches)
+  expect_equal(check_status(check, "patch_obsolete"), "warning")
+  expect_equal(check_status(check, "patch_not_fitting"), "warning")
+  expect_equal(check_status(check, "patch_unknown_keys"), "warning")
+  expect_equal(check_status(check, "patch_not_applied"), "pass")
 })
 
-test_that("invalid manual IDs are errors unless the base file had them", {
-  manual <- new_manual(gsis_id = "00-0000003", espn_id = "https://espn.com/1")
+test_that("patches must not assign an ID twice", {
+  patches <- new_patches(
+    esb_id = c("AAA000001", "CCC000003"),
+    to = c("CoexJa00", "CoexJa00")
+  )
+  check <- players_check(new_players(), patches = patches)
+  expect_equal(check_status(check, "patch_duplicated_ids"), "error")
+})
 
-  check <- players_check(new_players(), manual_ids = manual)
-  expect_equal(check_status(check, "manual_invalid_ids"), "error")
+test_that("two patches of a player and column are an error", {
+  # the gsis_id key is translated to the esb_id of the player
+  patches <- new_patches(
+    esb_id = c("AAA000001", NA),
+    gsis_id = c(NA, "00-0000001"),
+    to = c("CoexJa00", "DoexJo00")
+  )
+  check <- players_check(new_players(), patches = patches)
+  expect_equal(check_status(check, "patch_duplicated"), "error")
+})
+
+test_that("invalid IDs are errors unless the base patches had them", {
+  patches <- new_patches(
+    esb_id = "CCC000003",
+    column = "espn_id",
+    to = "https://espn.com/1"
+  )
+
+  check <- players_check(new_players(), patches = patches)
+  expect_equal(check_status(check, "patch_invalid_ids"), "error")
 
   check <- players_check(
     new_players(),
-    manual_ids = manual,
-    old_manual_ids = manual
+    patches = patches,
+    old_patches = patches
   )
-  expect_equal(check_status(check, "manual_invalid_ids"), "warning")
+  expect_equal(check_status(check, "patch_invalid_ids"), "warning")
 })
 
 test_that("players_check_abort() lists failed checks", {
@@ -194,19 +222,23 @@ test_that("players_check_markdown() writes one table row per check", {
   expect_equal(lengths(gregexpr("(?<!\\\\)\\|", md[3], perl = TRUE)), 6L)
 })
 
-test_that("the manual overwrite file is valid", {
-  # Offline structure check of the shipped file. Checks against released data
-  # run in the "Check Players Data" workflow and before every release.
-  manual <- players_manual_ids_fetch()
-  players <- tibble::tibble(gsis_id = manual$gsis_id, esb_id = NA_character_)
-  for (id in overwrite_ids()) {
-    players[[id]] <- NA_character_
+test_that("the patch files are valid", {
+  # Offline check of the shipped files. Checks against released data run in
+  # the "Check Players Data" workflow and before every release.
+  patches <- players_patches()
+  players <- tibble::tibble(
+    gsis_id = dplyr::coalesce(patches$gsis_id, patches$esb_id),
+    esb_id = patches$esb_id
+  ) |>
+    dplyr::distinct()
+  for (col in c(overwrite_ids(), names(.patch_value_columns()))) {
+    players[[col]] <- NA_character_
   }
-  players <- players_manual_overwrite(players, manual) |> suppressMessages()
+  players <- .apply_patches(players, patches)
 
-  check <- players_check(players, manual_ids = manual)
+  check <- players_check(players, patches = patches)
 
-  failed <- check[check$status != "pass", c("check", "id_type", "message")]
+  failed <- check[check$status == "error", c("check", "message")]
   expect_equal(nrow(failed), 0, info = paste(failed$message, collapse = "; "))
 })
 

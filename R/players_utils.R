@@ -53,7 +53,7 @@ validate_ids <- function() c(relevant_ids(), "esb_id", "smart_id")
   )
 }
 
-# Translate gsis IDs (e.g. of a released mapping or the manual overwrite file)
+# Translate gsis IDs (e.g. of a released mapping or a patch keyed by gsis_id)
 # to the key of the player in `basis`. A known `esb_id` is the key. Otherwise
 # the key of the basis player with this gsis_id is used. That covers players
 # who got an esb_id after they were stored with the gsis_id as key. Unknown

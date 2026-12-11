@@ -65,15 +65,9 @@ players_pfr_release <- function(
   # THE ENVIRONMENT VARIABLE "PLAYERS_PFR_BASE"
   pfr_basis <- .pfr_basis_load(load_from = players_pfr_source)
 
-  # THE BASIS NEVER CONTAINS MANUAL OVERWRITES. IF IT DID,
-  # `players_manual_ids_clean()` WOULD MARK OVERWRITES AS OBSOLETE.
-  players_basis <- players_download("basis")
-  if (!is.null(attr(players_basis, "manual_overwrite"))) {
-    cli::cli_abort(
-      "Your basis data contains manual overwrites. \\
-                   This messes up the complete logic. Please fix."
-    )
-  }
+  # BASIS WITH PATCHES OF OTHER VALUES THAN IDS (E.G. BIRTH DATES)
+  patches <- players_patches()
+  players_basis <- .basis_patched(patches)
 
   fresh <- .pfr_match(players_basis, pfr_basis)
 
@@ -95,7 +89,7 @@ players_pfr_release <- function(
     fresh = fresh |> dplyr::select(key, id = pfr_id, method = pfr_match_method),
     previous = previous,
     keep_previous = mode == "reconcile",
-    reserved = .manual_reserved_ids("pfr_id", players_basis)
+    reserved = .patch_reserved_ids("pfr_id", players_basis, patches)
   )
   reconciled$report <- .report_with_gsis(reconciled$report, players_basis)
   .reconcile_report_summary(reconciled$report, "PFR")

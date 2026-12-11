@@ -1,6 +1,6 @@
 # Plan 2: DCF patches instead of the JSON overwrite file
 
-Status: step 0 done (PR pending). [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
+Status: step 0 merged (#49). Steps 1-9 implemented on branch `dcf-patches`, waiting for the PR and its dry run. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
 
 ## How to work on this plan
 
@@ -51,20 +51,20 @@ evidence: https://...
 ## Steps
 
 - [x] **0. Shrink the bulk (separate PR).** Run `players_manual_ids_clean()` (it only downloads, nothing is uploaded) and look at what's left of the `nfl_id`/`pff_id` entries. A few hundred: convert them like the rest. Thousands: keep them as a CSV crosswalk (`inst/players_id_crosswalk.csv`) with the rules of ID patches but no reason. Note the decision in the progress log.
-- [ ] **1. Reader** `.read_players_patches()`, modeled on nflfastR's `read_pbp_patches()`: abort on repeated fields (count fields, `read.dcf()` silently keeps the last one), unknown fields, missing required fields, invalid key format, columns that aren't allowed, `from` in ID patches, wrong order.
-- [ ] **2. Applying** `.apply_patches(df, patches)`: both kinds of patch, returns the result per patch (applied, obsolete, doesn't fit). Wire it into `.basis_patched()`, `.manual_reserved_ids()` and `players_build_dataset()`. Keep re-joining draft data after ID patches (`.join_draft()`).
-- [ ] **3. Checks.** Replace `.check_manual()` with `.check_patches()`.
+- [x] **1. Reader** `.read_players_patches()`, modeled on nflfastR's `read_pbp_patches()`: abort on repeated fields (count fields, `read.dcf()` silently keeps the last one), unknown fields, missing required fields, invalid key format, columns that aren't allowed, `from` in ID patches, wrong order.
+- [x] **2. Applying** `.apply_patches(df, patches)`: both kinds of patch, returns the result per patch (applied, obsolete, doesn't fit). Wire it into `.basis_patched()`, `.manual_reserved_ids()` and `players_build_dataset()`. Keep re-joining draft data after ID patches (`.join_draft()`).
+- [x] **3. Checks.** Replace `.check_manual()` with `.check_patches()`.
   - Errors if new: two patches for the same key and column, one ID assigned to two players, invalid ID format, patch not applied.
   - Warnings: obsolete patch, patch that doesn't fit, unknown key.
   - "New" means not in the patch file of the base branch.
-- [ ] **4. Migration** `data-raw/json_to_dcf.R`: one record per JSON value, key translated from `gsis_id` to `esb_id`, `reason: migrated from players_manual_overwrite.json` (mention dynastyprocess where it applies). Verify that building with the JSON and with the DCF gives an empty `players_diff()`. Then delete the JSON.
-- [ ] **5. PR check and workflows**
+- [x] **4. Migration** `data-raw/json_to_dcf.R`: one record per JSON value, key translated from `gsis_id` to `esb_id`, `reason: migrated from players_manual_overwrite.json` (mention dynastyprocess where it applies). Verify that building with the JSON and with the DCF gives an empty `players_diff()`. Then delete the JSON.
+- [x] **5. PR check and workflows**
   - `build/pr_check.R` and `.github/workflows/pr_check.yaml` read the base file from `origin/master`. While the base is still JSON (only in the converting PR), convert it with the migration code.
   - Path filter in `.github/workflows/dry_run.yaml`.
   - `pr_comment.yaml` runs from master only (`workflow_run`). Check that it doesn't name the file.
-- [ ] **6. Exported functions.** `players_manual_overwrite()`, `players_manual_ids_fetch()`, `players_manual_ids_clean()` change or go away. Use the `r-lifecycle` skill, or replace them directly if nobody outside uses them (no callers found in the local repos on 2026-12-11). Update the fallback GitHub URL, `README.md` function list, `devtools::document()`.
-- [ ] **7. Tests.** Reader errors as snapshots. One end-to-end test with an ID patch and a patch of another value through `local_release_env()`. One test each for obsolete and doesn't-fit. Adapt tests that read the JSON.
-- [ ] **8. Docs.** CONTRIBUTING ("Fix a wrong or missing ID": format, examples, reason/evidence, how to find the `esb_id`), PIPELINE.md ("Manual overwrites", mermaid diagram), AGENTS.md (rules about the JSON, sorting, `write_json`).
+- [x] **6. Exported functions.** `players_manual_overwrite()`, `players_manual_ids_fetch()`, `players_manual_ids_clean()` change or go away. Use the `r-lifecycle` skill, or replace them directly if nobody outside uses them (no callers found in the local repos on 2026-12-11). Update the fallback GitHub URL, `README.md` function list, `devtools::document()`.
+- [x] **7. Tests.** Reader errors as snapshots. One end-to-end test with an ID patch and a patch of another value through `local_release_env()`. One test each for obsolete and doesn't-fit. Adapt tests that read the JSON.
+- [x] **8. Docs.** CONTRIBUTING ("Fix a wrong or missing ID": format, examples, reason/evidence, how to find the `esb_id`), PIPELINE.md ("Manual overwrites", mermaid diagram), AGENTS.md (rules about the JSON, sorting, `write_json`).
 - [ ] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. Patches of other values only show up if `pr_check.R` uses the option of `players_diff()` that compares other columns (Plan 1, step 0). A dry run, because reserved IDs reach the matching.
 - [ ] **10. Follow-up.** One PR with a real birth date patch to test the whole flow.
 
@@ -76,3 +76,14 @@ Three PRs: (1) step 0, (2) steps 1-7 and 9 with the migration and removal of the
 
 - 2026-12-11: plan written.
 - 2026-12-11: step 0. `players_manual_ids_clean()` removed 72 obsolete values (20 `pfr_id`, 52 `espn_id`; 4,369 → 4,304 entries). `build/pr_check.R`: 0 ID changes, only the 14 known `manual_unknown_keys`. The bulk didn't shrink: compared with the released `no_overwrites` data, all 3,607 `nfl_id` and 1,891 of 1,910 `pff_id` values fill gaps the automatic data leaves empty, mostly players whose careers ended before 2016, outside NGS/OTC coverage (6 `pff_id` differ from the automatic value, 13 have an unknown key). **Decision: thousands, so the bulk goes into the CSV crosswalk `inst/players_id_crosswalk.csv`** (columns: key, column, to; rules of ID patches, no reason). Suggested split for step 4: `nfl_id` and `pff_id` values that only fill a gap → crosswalk; everything else (all `pfr_id`, `espn_id`, `otc_id` values, removals, and `pff_id` values that differ from the automatic one) → DCF, so every real fix gets a reason.
+- 2026-12-11: #49 merged (step 0).
+- 2026-12-11: steps 1-8 on branch `dcf-patches`, one PR. Step 9: `devtools::test()` passes (199), R CMD check clean (the `:=` note in `.mapping_ids()` was there before); `Rscript build/pr_check.R` (base still JSON, converted with `json_to_patches()`): all checks pass, patch effect and difference to the released data both empty, only the 14 known unknown keys. The dry run on the PR is still open. Decisions that differ from or add to the plan:
+  - Code in `R/players_patches.R`: `players_patches()` (exported, reads both files), `.read_players_patches()`, `.read_id_crosswalk()`, `.apply_patches()` (attaches `players_patch_results`), `.basis_patched()`, `.patch_reserved_ids()`. `players_manual_overwrite()`, `players_manual_ids_fetch()`, `players_manual_ids_clean()` removed without deprecation (no outside callers). `players_check()` and `players_build_dataset()` take `patches`/`old_patches` instead of `manual_ids`/`old_manual_ids`. The reconcile drop reason is `id_reserved_by_patch` now.
+  - Crosswalk columns: `esb_id,gsis_id,column,to` (same keys as the DCF). 5,511 rows (3,607 `nfl_id`, 1,904 `pff_id`, including the 13 `pff_id` with unknown keys). The DCF has 153 records; each reason names the commit that added the value (`git log -S`), with the commit URL as evidence, or the dynastyprocess import.
+  - `patch_not_applied` is always an error, like `manual_not_applied` before: otherwise data built without patches would pass with warnings only.
+  - Patches that remove an ID are never obsolete: they keep a wrong match from coming back (the old cleanup kept them too; 8 such records).
+  - Two patches of a player and column (also a `gsis_id` and an `esb_id` record of the same player) are an error if new; no rule which one wins.
+  - Columns of other values: `birth_date`, `display_name`, `common_first_name`, `first_name`, `last_name`, `college_name`, `height`, `weight` (only basis columns; `football_name` isn't in basis).
+  - `players_full_no_overwrites` contains the patches of other values (they come with the basis), not the ID patches.
+  - `pr_check.R` reads the base files with `git show $PLAYERS_BASE_REF:...` (workflow sets `origin/<base>`). The JSON fallback (sources `data-raw/json_to_dcf.R`) is only needed until this PR is merged: remove it in a follow-up.
+  - `data-raw/data_comparison_aj.R` still calls the removed functions (old one-off script, left as is).

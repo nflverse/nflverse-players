@@ -10,8 +10,8 @@
 players_check(
   new,
   old = NULL,
-  manual_ids = NULL,
-  old_manual_ids = NULL,
+  patches = NULL,
+  old_patches = NULL,
   max_change_share = .max_change_share()
 )
 
@@ -26,11 +26,11 @@ players_check_markdown(check)
 
 \item{old}{Released players data to compare with. Optional.}
 
-\item{manual_ids}{Manual overwrites (see \code{\link[=players_manual_ids_fetch]{players_manual_ids_fetch()}}) that
-were applied to \code{new}. Optional.}
+\item{patches}{Patches (see \code{\link[=players_patches]{players_patches()}}) that were applied to
+\code{new}. Optional.}
 
-\item{old_manual_ids}{Base version of \code{manual_ids}, e.g. of the target
-branch of a pull request. Optional.}
+\item{old_patches}{Base version of \code{patches}, e.g. of the target branch of
+a pull request. Optional.}
 
 \item{max_change_share}{Largest share of dropped players or changed IDs
 that is accepted. Defaults to the environment variable
@@ -54,9 +54,9 @@ of their changes before a merge.
 }
 \details{
 Problems that a change introduces are errors. Problems that already exist
-in the released data (\code{old}) or in the base version of the manual overwrite
-file (\code{old_manual_ids}) are warnings. This way, a check doesn't block a
-change for problems it didn't create.
+in the released data (\code{old}) or in the base version of the patch files
+(\code{old_patches}) are warnings. This way, a check doesn't block a change for
+problems it didn't create.
 
 The following checks are run.
 \describe{
@@ -75,12 +75,15 @@ was replaced. Always a warning: it means that the key assumption (an
 \code{esb_id} never changes) might be wrong.}
 \item{\code{id_changes}}{Only with \code{old}. Share of released IDs that were
 changed or removed. Error if more than \code{max_change_share} per ID type.}
-\item{\verb{manual_*}}{Only with \code{manual_ids}. Entries of the manual overwrite
-file must have unique keys, must not assign the same ID twice, must have
-valid IDs, and must be applied in \code{new} (i.e. \code{new} must contain the
-overwrites). Keys that don't exist in \code{new} are a warning only because
-they do nothing. So are entries for both the placeholder and the new
-\code{gsis_id} of a player: the entry of the new \code{gsis_id} applies.}
+\item{\verb{patch_*}}{Only with \code{patches}. A player and column must have one
+patch only, an ID must not be assigned twice, and IDs must be valid.
+Every patch must be applied in \code{new}: \code{new} must have the value of ID
+patches, and patches of other values must have a result in the attribute
+\code{"players_patch_results"} (see \code{\link[=players_build_dataset]{players_build_dataset()}}), otherwise the
+check fails even for old patches. Warnings: keys that don't exist in \code{new}
+(the patch does nothing), obsolete patches (\code{new} has the value without
+the patch), and patches of other values that don't fit (the value is
+neither \code{from} nor \code{to}).}
 }
 }
 \seealso{
