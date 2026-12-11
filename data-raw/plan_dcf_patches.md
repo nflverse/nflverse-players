@@ -1,6 +1,6 @@
 # Plan 2: DCF patches instead of the JSON overwrite file
 
-Status: step 0 merged (#49). Steps 0-9 merged (#49, #50). JSON fallback of `build/pr_check.R` removed in a follow-up PR. Next: step 10. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
+Status: **done** 2026-12-11 (#49, #50, #51, #52). [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
 
 ## How to work on this plan
 
@@ -66,7 +66,7 @@ evidence: https://...
 - [x] **7. Tests.** Reader errors as snapshots. One end-to-end test with an ID patch and a patch of another value through `local_release_env()`. One test each for obsolete and doesn't-fit. Adapt tests that read the JSON.
 - [x] **8. Docs.** CONTRIBUTING ("Fix a wrong or missing ID": format, examples, reason/evidence, how to find the `esb_id`), PIPELINE.md ("Manual overwrites", mermaid diagram), AGENTS.md (rules about the JSON, sorting, `write_json`).
 - [x] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. Patches of other values only show up if `pr_check.R` uses the option of `players_diff()` that compares other columns (Plan 1, step 0). A dry run, because reserved IDs reach the matching.
-- [ ] **10. Follow-up.** One PR with a real birth date patch to test the whole flow.
+- [x] **10. Follow-up.** One PR with a real birth date patch to test the whole flow.
 
 ## Rollout
 
@@ -89,3 +89,4 @@ Three PRs: (1) step 0, (2) steps 1-7 and 9 with the migration and removal of the
   - `data-raw/data_comparison_aj.R` still calls the removed functions (old one-off script, left as is).
 - 2026-12-11: #50 opened. Dry run: 0 added/changed/removed IDs. Review round (own review and Ben's): the reader drops `#` lines before `read.dcf()` (it accepts comments only since R 4.6.0; Ben checked the approach on R 4.4.2); empty fields count as missing; the ESPN release test needs the patched basis (no test failed before if the matching read the raw basis); `pr_check.yaml` sets `safe.directory` (before, `git show` failed in the container and the base files were never read in CI, also in #47-#49), and the JSON fallback then gave an empty patch effect in CI too; docs say deleting an obsolete ID patch needs a dry run (it frees the reserved ID); the attribute is `id_patches_applied`. Ben approved b3f3da3.
 - 2026-12-11: #50 merged. Follow-up PR removes the JSON fallback from `build/pr_check.R` (master has the patch files now); `data-raw/json_to_dcf.R` stays as a record and stops without the JSON.
+- 2026-12-11: #51 merged (JSON fallback removed). Step 10 in #52: `birth_date` patches for Sauce Gardner, Jalen Graham, Zion Logue and Jonas Sanker (confirmed in nflverse/nflverse-rosters#103, ESPN agrees; part of #40, which stays open for 25 unconfirmed players with conflicting roster dates). The dry run showed all four ESPN matches moving to `full_name_dob` with unchanged IDs, the first proof on real data that the matching uses patched values. Basis takes the most common date over roster *rows* (Graham 3:2, the others are ties that go to the older date), so `patch_obsolete` will likely flag Gardner, Logue and Sanker once new roster rows come in. Plan done.
