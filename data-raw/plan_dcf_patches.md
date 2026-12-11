@@ -1,6 +1,6 @@
 # Plan 2: DCF patches instead of the JSON overwrite file
 
-Status: step 0 merged (#49). Steps 1-9 implemented on branch `dcf-patches`, waiting for the PR and its dry run. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
+Status: step 0 merged (#49). Steps 1-9 in #50 (dry run clean, approved by Ben). After the merge: remove the JSON fallback of `build/pr_check.R`, then step 10. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
 
 ## How to work on this plan
 
@@ -65,7 +65,7 @@ evidence: https://...
 - [x] **6. Exported functions.** `players_manual_overwrite()`, `players_manual_ids_fetch()`, `players_manual_ids_clean()` change or go away. Use the `r-lifecycle` skill, or replace them directly if nobody outside uses them (no callers found in the local repos on 2026-12-11). Update the fallback GitHub URL, `README.md` function list, `devtools::document()`.
 - [x] **7. Tests.** Reader errors as snapshots. One end-to-end test with an ID patch and a patch of another value through `local_release_env()`. One test each for obsolete and doesn't-fit. Adapt tests that read the JSON.
 - [x] **8. Docs.** CONTRIBUTING ("Fix a wrong or missing ID": format, examples, reason/evidence, how to find the `esb_id`), PIPELINE.md ("Manual overwrites", mermaid diagram), AGENTS.md (rules about the JSON, sorting, `write_json`).
-- [ ] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. Patches of other values only show up if `pr_check.R` uses the option of `players_diff()` that compares other columns (Plan 1, step 0). A dry run, because reserved IDs reach the matching.
+- [x] **9. Validation.** `devtools::test()`. `Rscript build/pr_check.R` on the converting PR: manual effect and difference to the released data are both empty. Patches of other values only show up if `pr_check.R` uses the option of `players_diff()` that compares other columns (Plan 1, step 0). A dry run, because reserved IDs reach the matching.
 - [ ] **10. Follow-up.** One PR with a real birth date patch to test the whole flow.
 
 ## Rollout
@@ -87,3 +87,4 @@ Three PRs: (1) step 0, (2) steps 1-7 and 9 with the migration and removal of the
   - `players_full_no_overwrites` contains the patches of other values (they come with the basis), not the ID patches.
   - `pr_check.R` reads the base files with `git show $PLAYERS_BASE_REF:...` (workflow sets `origin/<base>`). The JSON fallback (sources `data-raw/json_to_dcf.R`) is only needed until this PR is merged: remove it in a follow-up.
   - `data-raw/data_comparison_aj.R` still calls the removed functions (old one-off script, left as is).
+- 2026-12-11: #50 opened. Dry run: 0 added/changed/removed IDs. Review round (own review and Ben's): the reader drops `#` lines before `read.dcf()` (it accepts comments only since R 4.6.0; Ben checked the approach on R 4.4.2); empty fields count as missing; the ESPN release test needs the patched basis (no test failed before if the matching read the raw basis); `pr_check.yaml` sets `safe.directory` (before, `git show` failed in the container and the base files were never read in CI, also in #47-#49), and the JSON fallback then gave an empty patch effect in CI too; docs say deleting an obsolete ID patch needs a dry run (it frees the reserved ID); the attribute is `id_patches_applied`. Ben approved b3f3da3.

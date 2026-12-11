@@ -513,15 +513,19 @@ players_check_markdown <- function(check) {
       NA_character_,
       if (any(obsolete)) "warning" else "pass",
       sum(obsolete),
+      # c() drops the hint if it's NULL, paste() would leave a trailing space
       paste(
-        sum(obsolete),
-        "patches are obsolete (the data has their value without them)",
-        if (any(obsolete & is_id)) {
-          paste(
-            "- before deleting an ID patch, run a dry run: it frees the",
-            "reserved ID for the matching"
-          )
-        }
+        c(
+          sum(obsolete),
+          "patches are obsolete (the data has their value without them)",
+          if (any(obsolete & is_id)) {
+            paste(
+              "- before deleting an ID patch, run a dry run: it frees the",
+              "reserved ID for the matching"
+            )
+          }
+        ),
+        collapse = " "
       ),
       patches[obsolete, shown]
     ),
