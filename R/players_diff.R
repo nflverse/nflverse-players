@@ -1,7 +1,8 @@
 #' Compare Two Versions of Players Data
 #'
-#' Compares player IDs of two versions of a players table (e.g. the released
-#' `players_full` and the result of a dry run) and lists every difference.
+#' Compares player IDs (and optionally other variables) of two versions of a
+#' players table (e.g. the released `players_full` and the result of a dry run)
+#' and lists every difference.
 #' Use it to review the effect of code changes or a rebuild before anything
 #' gets released.
 #'
@@ -9,21 +10,25 @@
 #'   the variables listed in `ids`.
 #' @param ids ID variables to compare. Variables missing in one of the tables
 #'   are skipped.
+#' @param vars Other variables to compare, e.g. `c("display_name",
+#'   "birth_date")`. Their values are compared as text. Variables missing in
+#'   one of the tables are skipped.
 #' @param context Variables of `new` (or `old` if a row is missing in `new`)
 #'   that are added to the output to make it easier to review changes.
 #'
 #' @return A tibble with one row per changed value and the variables
-#'   `gsis_id`, `id_type`, `old`, `new`, `change` (one of `"added"`,
-#'   `"removed"`, `"changed"`, `"new_player"`, `"dropped_player"`) and the
-#'   `context` variables.
+#'   `gsis_id`, `id_type` (the compared variable), `old`, `new`, `change`
+#'   (one of `"added"`, `"removed"`, `"changed"`, `"new_player"`,
+#'   `"dropped_player"`) and the `context` variables.
 #' @export
 players_diff <- function(
   old,
   new,
   ids = setdiff(validate_ids(), "gsis_id"),
+  vars = character(),
   context = c("display_name", "rookie_season", "last_season")
 ) {
-  ids <- intersect(ids, intersect(names(old), names(new)))
+  ids <- intersect(c(ids, vars), intersect(names(old), names(new)))
 
   long <- function(df) {
     df |>

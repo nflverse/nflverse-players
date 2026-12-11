@@ -28,6 +28,32 @@ test_that("players_diff() classifies changes", {
   expect_equal(diff$display_name, c("d", "b", "c", "b", "d", "e"))
 })
 
+test_that("players_diff() compares other variables only on request", {
+  old <- tibble::tibble(
+    gsis_id = c("A", "B"),
+    display_name = c("a", "b"),
+    birth_date = as.Date(c("1990-01-01", NA)),
+    pfr_id = "1"
+  )
+  new <- tibble::tibble(
+    gsis_id = c("A", "B"),
+    display_name = c("a", "b2"),
+    birth_date = c("1990-01-01", "1991-02-02"),
+    pfr_id = "1"
+  )
+
+  expect_equal(nrow(players_diff(old, new)), 0)
+  diff <- players_diff(old, new, vars = c("display_name", "birth_date"))
+  expect_equal(
+    diff[c("gsis_id", "id_type", "old", "new", "change")],
+    tibble::tribble(
+      ~gsis_id , ~id_type       , ~old , ~new         , ~change   ,
+      "B"      , "birth_date"   , NA   , "1991-02-02" , "added"   ,
+      "B"      , "display_name" , "b"  , "b2"         , "changed"
+    )
+  )
+})
+
 test_that("players_diff_summary() counts changes", {
   diff <- tibble::tibble(
     id_type = c("pfr_id", "pfr_id", "espn_id"),

@@ -117,3 +117,71 @@ test_that("players_build_dataset() can't release without checks", {
     players_build_dataset(release = TRUE, check = FALSE)
   )
 })
+
+test_that("matches and manual IDs survive a new gsis_id and a missing esb_id", {
+  manual <- new_manual(gsis_id = "EKE080143", nfl_id = "40099")
+  first <- run_pipeline(pipeline_roster(), pipeline_released(), manual)
+  second <- run_pipeline(
+    pipeline_roster(rookie_gsis_id = "00-0040793"),
+    first[c("basis", "pfr", "espn", "full")],
+    manual
+  )
+
+  expect_named(
+    second$full,
+    c(
+      "gsis_id",
+      "display_name",
+      "common_first_name",
+      "first_name",
+      "last_name",
+      "short_name",
+      "football_name",
+      "suffix",
+      "esb_id",
+      "nfl_id",
+      "pfr_id",
+      "pff_id",
+      "otc_id",
+      "espn_id",
+      "smart_id",
+      "birth_date",
+      "position_group",
+      "position",
+      "ngs_position_group",
+      "ngs_position",
+      "height",
+      "weight",
+      "headshot",
+      "college_name",
+      "college_conference",
+      "jersey_number",
+      "rookie_season",
+      "last_season",
+      "latest_team",
+      "status",
+      "ngs_status",
+      "ngs_status_short_description",
+      "years_of_experience",
+      "pff_position",
+      "pff_status",
+      "draft_year",
+      "draft_round",
+      "draft_pick",
+      "draft_team"
+    )
+  )
+  expect_equal(
+    second$full[c("gsis_id", "esb_id", "pfr_id", "espn_id", "nfl_id")],
+    tibble::tibble(
+      gsis_id = c("00-0036806", "00-0040793"),
+      esb_id = c(NA, "EKE080143"),
+      pfr_id = c("DoexJo01", "EkejPa00"),
+      espn_id = c("4400002", "4700001"),
+      nfl_id = c(NA, "40099")
+    ),
+    ignore_attr = TRUE
+  )
+  expect_all_equal(second$pfr_report$status, "kept")
+  expect_all_equal(second$espn_report$status, "kept")
+})

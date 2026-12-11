@@ -1,6 +1,6 @@
 # Plan 1: `esb_id` as the internal key
 
-Status: not started. Do this before [Plan 2](plan_dcf_patches.md).
+Status: step 0 done (not merged yet). Do this before [Plan 2](plan_dcf_patches.md).
 
 ## How to work on this plan
 
@@ -39,7 +39,7 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
 
 ## Steps
 
-- [ ] **0. Prepare the tests (separate PR, before any refactoring).** Everything in this step must pass on the current code. Afterwards, a test may only change where it deliberately names the key.
+- [x] **0. Prepare the tests (separate PR, before any refactoring).** Everything in this step must pass on the current code. Afterwards, a test may only change where it deliberately names the key.
   - **Unique `esb_id`s in all fixtures.** `new_basis()` defaults to `esb_id = "DOE000001"` and most tests only override `gsis_id`: `pfr_release_basis()` has 4 players with 1 distinct `esb_id`, `espn_release_basis()` 3 with 1. With `esb_id` as key they would collapse into one player, and tests would fail because of fixtures, not regressions. Check every `new_basis()` call in `tests/testthat/` (36 on 2026-12-11).
   - **One end-to-end test over two runs:** basis, PFR/ESPN, full dataset, then the player gets a `gsis_id` and everything runs again. The match is kept, the manual entry applies, no check fails.
   - **One test with a player without `esb_id`** (fallback key) in the mappings and the full dataset.
@@ -81,3 +81,4 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
 
 - 2026-12-11: plan written.
 - 2026-12-11: step 0 added after reviewing the tests (shared fixture `esb_id`s, no test across runs, `players_diff()` only compares IDs).
+- 2026-12-11: step 0 done on branch `esb-key-step0-tests` (not committed yet). `new_basis()` derives a unique `esb_id` from `gsis_id` unless one is given (placeholder `gsis_id` = `esb_id`). `local_release_env()` now prefers files written earlier in the same test, like a real dry run. `run_pipeline()` in `helper-releases.R` runs basis, PFR, ESPN and the full dataset; the test "matches and manual IDs survive a new gsis_id and a missing esb_id" runs it twice and covers the fallback player and `expect_named()` (combined into one test). It fails if `.translate_placeholder_gsis()` is a no-op (checked). `players_diff()` got `vars` for other columns. Not yet used in `build/pr_check.R`.
