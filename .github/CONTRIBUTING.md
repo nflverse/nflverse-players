@@ -21,8 +21,10 @@ across the sources that are relevant to the nflverse. In scope are
 - draft information: draft year, round, pick, and team,
 - PFF position and status,
 - IDs of these sources:
-  - NFL: `gsis_id` (the primary key), `smart_id`, `esb_id` (Elias Sports
-    Bureau), and `nfl_id` (Next Gen Stats)
+  - NFL: `gsis_id` (the ID that the rest of the nflverse uses), `smart_id`,
+    `esb_id` (Elias Sports Bureau; it identifies players in this repo, see
+    [PIPELINE.md](../PIPELINE.md#the-player-key)), and `nfl_id` (Next Gen
+    Stats)
   - Pro Football Reference: `pfr_id`
   - Pro Football Focus: `pff_id`
   - Over The Cap: `otc_id`
@@ -107,7 +109,7 @@ IDs must match the format of their source. The check rejects anything else
 |---|---|---|---|
 | `esb_id` | 3 letters and 6 digits | `CAM123456` | |
 | `gsis_id` | `00-` and 7 digits | `00-0041530` | |
-| `pfr_id` | letters, then 1 to 3 digits | `CampDJ01` | `https://www.pro-football-reference.com/players/C/CampDJ01.htm` (the folder is the first letter of the ID) |
+| `pfr_id` | letters (sometimes with `.`, `'`, `-` or `_`), then 1 to 3 digits | `CampDJ01`, `AtogO.20` | `https://www.pro-football-reference.com/players/C/CampDJ01.htm` (the folder is the first letter of the ID) |
 | `espn_id` | digits | `4685248` | `https://www.espn.com/nfl/player/_/id/4685248` |
 | `pff_id`, `otc_id`, `nfl_id` | digits | `144356` | |
 
@@ -201,9 +203,9 @@ Changes of the pipeline itself are welcome, too.
   record in the patch file, never with player-specific code in the matching.
 - Never call functions that release data outside `players_dry_run()`. They
   upload to the public releases that nflverse users load.
-- Pull requests get the data check described above. Changes of the PFR or
-  ESPN matching are also tested with the complete pipeline ("Dry Run Players
-  Data"), which needs our secrets. For pull requests from forks, a maintainer
+- Pull requests get the data check described above. Changes of the code in
+  `R/` or of the patch files are also tested with the complete pipeline ("Dry
+  Run Players Data"), which needs our secrets. For pull requests from forks, a maintainer
   starts it after reviewing the code.
 
 ## Code of Conduct
