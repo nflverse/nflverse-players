@@ -247,7 +247,7 @@ esb_id: GAR152629
 column: birth_date
 from: 2000-08-31
 to: 2001-08-31
-reason: the NFL rosters have 2000-08-31 in 2022-2024 and 2001-08-31 since 2025, basis takes the most common date of all roster seasons. He clarified in 2026 that he was born in 2001 (CBS Sports, theScore); Wikipedia and ESPN have 2001-08-31 (#40)
+reason: the NFL rosters have 2000-08-31 in 2022-2024 and 2001-08-31 since 2025, basis takes the most common date of all roster rows and the 3:3 tie goes to the older date. He clarified in 2026 that he was born in 2001 (CBS Sports, theScore); Wikipedia and ESPN have 2001-08-31 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
 esb_id: GIV226674
@@ -260,7 +260,7 @@ esb_id: GRA199869
 column: birth_date
 from: 2000-01-11
 to: 2001-01-11
-reason: the NFL rosters have 2000-01-11 in 2023-2024 and 2001-01-11 since 2025, basis takes the most common date of all roster seasons. Wikipedia, Wikidata and ESPN have 2001-01-11 (#40)
+reason: the NFL rosters have 2000-01-11 in 2023-2024 and 2001-01-11 since 2025, basis takes the most common date of all roster rows (3:2 for the older date). Wikipedia, Wikidata and ESPN have 2001-01-11 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
 esb_id: GRA263708
@@ -489,7 +489,7 @@ esb_id: LOG824407
 column: birth_date
 from: 2002-07-13
 to: 2001-07-13
-reason: the NFL rosters have 2002-07-13 in 2024 and 2001-07-13 since 2025, basis takes the most common date of all roster seasons. Wikipedia, Wikidata and ESPN have 2001-07-13 (#40)
+reason: the NFL rosters have 2002-07-13 in 2024 and 2001-07-13 since 2025, basis takes the most common date of all roster rows and the 2:2 tie goes to the older date. Wikipedia, Wikidata and ESPN have 2001-07-13 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
 esb_id: LON209927
@@ -659,7 +659,7 @@ esb_id: SAN739788
 column: birth_date
 from: 2001-11-23
 to: 2002-11-23
-reason: the NFL rosters have 2001-11-23 in 2025 and 2002-11-23 in 2026, basis takes the most common date of all roster seasons (a tie here). Wikipedia, Wikidata and ESPN have 2002-11-23 (#40)
+reason: the NFL rosters have 2001-11-23 in 2025 and 2002-11-23 in 2026, basis takes the most common date of all roster rows and the 1:1 tie goes to the older date. Wikipedia, Wikidata and ESPN have 2002-11-23 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
 esb_id: SCH464013
