@@ -5,14 +5,16 @@ fixture <- function(defaults, ...) {
   tibble::as_tibble(utils::modifyList(defaults, list(...)))
 }
 
+# Without an explicit `esb_id`, every player gets their own, derived from the
+# gsis_id: "00-0000001" gets "DOE000001", a placeholder gsis_id is the esb_id.
 new_basis <- function(...) {
-  fixture(
+  basis <- fixture(
     list(
       gsis_id = "00-0000001",
       display_name = "John Doe",
       first_name = "John",
       last_name = "Doe",
-      esb_id = "DOE000001",
+      esb_id = NA_character_,
       smart_id = "00000000-0000-0000-0000-000000000001",
       birth_date = "1990-05-05",
       jersey_number = "10",
@@ -22,6 +24,14 @@ new_basis <- function(...) {
     ),
     ...
   )
+  if (!"esb_id" %in% names(list(...))) {
+    basis$esb_id <- ifelse(
+      startsWith(basis$gsis_id, "00-"),
+      paste0("DOE", substr(basis$gsis_id, 5, 10)),
+      basis$gsis_id
+    )
+  }
+  basis
 }
 
 new_pfr_basis <- function(...) {
@@ -142,7 +152,9 @@ new_manual <- function(...) {
 }
 
 # Offline release environment for end-to-end tests of release functions:
-# - players_download() returns the given components (and errors for others)
+# - players_download() returns the given components (and errors for others).
+#   Like in a real dry run, files that an earlier release function of the
+#   same test wrote are preferred unless `local_first = FALSE`.
 # - the manual overwrite file is replaced by `manual`
 # - the current season is fixed so that tests don't depend on the date
 # - dry-run mode writes to a temporary directory and any attempt to upload
@@ -154,8 +166,18 @@ local_release_env <- function(
   current_season = 2026L,
   env = parent.frame()
 ) {
+  dir <- withr::local_tempdir(.local_envir = env)
   testthat::local_mocked_bindings(
     players_download = function(type, local_first = TRUE) {
+      file <- if (type == "no_overwrites") "full_no_overwrites" else type
+      local_file <- file.path(
+        dir,
+        "players_components",
+        paste0("players_", file, ".rds")
+      )
+      if (isTRUE(local_first) && file.exists(local_file)) {
+        return(readRDS(local_file))
+      }
       if (!type %in% names(components)) {
         stop("No released component ", type)
       }
@@ -168,7 +190,6 @@ local_release_env <- function(
     .nflverse_upload = function(...) stop("Tried to upload!"),
     .env = env
   )
-  dir <- withr::local_tempdir(.local_envir = env)
   withr::local_options(
     nflverse.players.dry_run = dir,
     players_pfr_join.verbose = FALSE,

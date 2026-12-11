@@ -180,3 +180,119 @@ build_components <- function() {
     )
   )
 }
+
+# Two runs of the whole pipeline ----------------------------------------------
+
+# A rookie who gets his gsis_id between two runs and a player without esb_id
+# (from the nflreadr roster supplement). Only the previous mappings know their
+# PFR and ESPN IDs: today's matching can't reproduce them.
+pipeline_roster <- function(rookie_gsis_id = NA_character_) {
+  dplyr::bind_rows(
+    new_raw_roster(
+      season = 2026L,
+      player_id = "00000000-0000-0000-0000-000000000002",
+      player_display_name = "Paschal Ekeji",
+      player_first_name = "Paschal",
+      player_common_first_name = "Paschal",
+      player_last_name = "Ekeji",
+      player_birth_date = "2003-03-03",
+      player_esb_id = "EKE080143",
+      player_gsis_id = rookie_gsis_id
+    ),
+    new_raw_roster(
+      season = 2025L,
+      player_id = "00000000-0000-0000-0000-000000000003",
+      player_esb_id = NA_character_,
+      player_gsis_id = "00-0036806"
+    )
+  )
+}
+
+pipeline_pfr_source <- function() {
+  dplyr::bind_rows(
+    new_pfr_basis(
+      pfr_id = "EkejPa00",
+      full_name = "Pat Ekeji",
+      rookie_season = 2026L,
+      latest_season = NA_integer_,
+      is_active = 1L
+    ),
+    new_pfr_basis(
+      pfr_id = "DoexJo01",
+      full_name = "Johnny Doe",
+      rookie_season = 2020L,
+      latest_season = 2025L
+    )
+  )
+}
+
+pipeline_espn_source <- function() {
+  dplyr::bind_rows(
+    new_espn_basis(
+      espn_id = "4700001",
+      full_name = "Pat Ekeji",
+      first_name = "Pat",
+      last_name = "Ekeji",
+      dob = as.Date(NA),
+      experience_years = 0L,
+      active = TRUE
+    ),
+    new_espn_basis(
+      espn_id = "4400002",
+      full_name = "Johnny Doe",
+      first_name = "Johnny",
+      dob = as.Date(NA)
+    )
+  )
+}
+
+# Released components before the first run, keyed by the rookie's placeholder
+pipeline_released <- function() {
+  basis <- .basis_summarise(pipeline_roster())
+  list(
+    basis = basis,
+    full = basis,
+    pfr = tibble::tibble(
+      gsis_id = c("EKE080143", "00-0036806"),
+      pfr_id = c("EkejPa00", "DoexJo01"),
+      pfr_match_method = NA_character_
+    ),
+    espn = tibble::tibble(
+      gsis_id = c("EKE080143", "00-0036806"),
+      espn_id = c("4700001", "4400002"),
+      espn_match_method = NA_character_
+    )
+  )
+}
+
+# Runs the basis, PFR, ESPN and full dataset releases with `released` as the
+# released components. Returns the components this run releases and the
+# reconcile reports.
+run_pipeline <- function(roster, released, manual = new_manual()) {
+  components <- build_components()
+  components[names(released)] <- released
+  dir <- local_release_env(components, manual = manual)
+  path <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(roster, path)
+  local_mocked_bindings(
+    .basis_download_raw_roster = function(...) path,
+    .pfr_basis_load = function(...) pipeline_pfr_source(),
+    .espn_basis_load = function() pipeline_espn_source()
+  )
+
+  suppressMessages({
+    players_basis_release(supplement_rosters = FALSE)
+    pfr <- players_pfr_release(mode = "reconcile")
+    espn <- players_espn_release(mode = "reconcile")
+    players_build_dataset(release = TRUE)
+  })
+
+  list(
+    basis = read_dry_run(dir, "players_components", "players_basis"),
+    pfr = read_dry_run(dir, "players_components", "players_pfr"),
+    espn = read_dry_run(dir, "players_components", "players_espn"),
+    full = read_dry_run(dir, "players_components", "players_full"),
+    pfr_report = attr(pfr, "reconcile_report"),
+    espn_report = attr(espn, "reconcile_report")
+  )
+}

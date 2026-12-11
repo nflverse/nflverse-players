@@ -9,6 +9,7 @@ players_diff(
   old,
   new,
   ids = setdiff(validate_ids(), "gsis_id"),
+  vars = character(),
   context = c("display_name", "rookie_season", "last_season")
 )
 
@@ -21,6 +22,9 @@ the variables listed in \code{ids}.}
 \item{ids}{ID variables to compare. Variables missing in one of the tables
 are skipped.}
 
+\item{vars}{Other variables to compare, e.g. \code{c("display_name", "birth_date")}. Their values are compared as text. Variables missing in
+one of the tables are skipped.}
+
 \item{context}{Variables of \code{new} (or \code{old} if a row is missing in \code{new})
 that are added to the output to make it easier to review changes.}
 
@@ -28,13 +32,14 @@ that are added to the output to make it easier to review changes.}
 }
 \value{
 A tibble with one row per changed value and the variables
-\code{gsis_id}, \code{id_type}, \code{old}, \code{new}, \code{change} (one of \code{"added"},
-\code{"removed"}, \code{"changed"}, \code{"new_player"}, \code{"dropped_player"}) and the
-\code{context} variables.
+\code{gsis_id}, \code{id_type} (the compared variable), \code{old}, \code{new}, \code{change}
+(one of \code{"added"}, \code{"removed"}, \code{"changed"}, \code{"new_player"},
+\code{"dropped_player"}) and the \code{context} variables.
 }
 \description{
-Compares player IDs of two versions of a players table (e.g. the released
-\code{players_full} and the result of a dry run) and lists every difference.
+Compares player IDs (and optionally other variables) of two versions of a
+players table (e.g. the released \code{players_full} and the result of a dry run)
+and lists every difference.
 Use it to review the effect of code changes or a rebuild before anything
 gets released.
 }
