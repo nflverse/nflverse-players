@@ -1,6 +1,6 @@
 # Plan 2: DCF patches instead of the JSON overwrite file
 
-Status: not started. Start after [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
+Status: step 0 done (PR pending). [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
 
 ## How to work on this plan
 
@@ -50,7 +50,7 @@ evidence: https://...
 
 ## Steps
 
-- [ ] **0. Shrink the bulk (separate PR).** Run `players_manual_ids_clean()` (it only downloads, nothing is uploaded) and look at what's left of the `nfl_id`/`pff_id` entries. A few hundred: convert them like the rest. Thousands: keep them as a CSV crosswalk (`inst/players_id_crosswalk.csv`) with the rules of ID patches but no reason. Note the decision in the progress log.
+- [x] **0. Shrink the bulk (separate PR).** Run `players_manual_ids_clean()` (it only downloads, nothing is uploaded) and look at what's left of the `nfl_id`/`pff_id` entries. A few hundred: convert them like the rest. Thousands: keep them as a CSV crosswalk (`inst/players_id_crosswalk.csv`) with the rules of ID patches but no reason. Note the decision in the progress log.
 - [ ] **1. Reader** `.read_players_patches()`, modeled on nflfastR's `read_pbp_patches()`: abort on repeated fields (count fields, `read.dcf()` silently keeps the last one), unknown fields, missing required fields, invalid key format, columns that aren't allowed, `from` in ID patches, wrong order.
 - [ ] **2. Applying** `.apply_patches(df, patches)`: both kinds of patch, returns the result per patch (applied, obsolete, doesn't fit). Wire it into `.basis_patched()`, `.manual_reserved_ids()` and `players_build_dataset()`. Keep re-joining draft data after ID patches (`.join_draft()`).
 - [ ] **3. Checks.** Replace `.check_manual()` with `.check_patches()`.
@@ -75,3 +75,4 @@ Three PRs: (1) step 0, (2) steps 1-7 and 9 with the migration and removal of the
 ## Progress log
 
 - 2026-12-11: plan written.
+- 2026-12-11: step 0. `players_manual_ids_clean()` removed 72 obsolete values (20 `pfr_id`, 52 `espn_id`; 4,369 → 4,304 entries). `build/pr_check.R`: 0 ID changes, only the 14 known `manual_unknown_keys`. The bulk didn't shrink: compared with the released `no_overwrites` data, all 3,607 `nfl_id` and 1,891 of 1,910 `pff_id` values fill gaps the automatic data leaves empty, mostly players whose careers ended before 2016, outside NGS/OTC coverage (6 `pff_id` differ from the automatic value, 13 have an unknown key). **Decision: thousands, so the bulk goes into the CSV crosswalk `inst/players_id_crosswalk.csv`** (columns: key, column, to; rules of ID patches, no reason). Suggested split for step 4: `nfl_id` and `pff_id` values that only fill a gap → crosswalk; everything else (all `pfr_id`, `espn_id`, `otc_id` values, removals, and `pff_id` values that differ from the automatic one) → DCF, so every real fix gets a reason.
