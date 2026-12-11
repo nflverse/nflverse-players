@@ -9,15 +9,15 @@ strip_nflverse_attributes <- function(df) {
 
 # Drops ALL rows of an ID that is listed more than once (an ambiguous ID can't
 # be trusted for any of the rows). Missing IDs (NA or "") are dropped as well.
-remove_duplicated <- function(df, id = validate_ids()) {
-  id <- rlang::arg_match(id)
+remove_duplicated <- function(df, id) {
+  id <- rlang::arg_match(id, c(validate_ids(), "key"))
   df |>
     dplyr::filter(!is.na(.data[[id]]), .data[[id]] != "") |>
     dplyr::filter(dplyr::n() == 1, .by = tidyselect::all_of(id))
 }
 
-identify_duplicated <- function(df, id = validate_ids(), verbose = TRUE) {
-  id <- rlang::arg_match(id)
+identify_duplicated <- function(df, id, verbose = TRUE) {
+  id <- rlang::arg_match(id, c(validate_ids(), "key"))
   mults <- df |>
     dplyr::filter(!is.na(.data[[id]]), .data[[id]] != "") |>
     dplyr::filter(dplyr::n() > 1, .by = tidyselect::all_of(id)) |>
@@ -38,6 +38,34 @@ relevant_ids <- function() {
 # that come with the basis data. They are not overwritable, but a duplicated
 # esb_id or smart_id means a player is listed twice (see #25).
 validate_ids <- function() c(relevant_ids(), "esb_id", "smart_id")
+
+# The internal key of a player: the esb_id, or the gsis_id for the few players
+# without esb_id. Unlike the gsis_id, it doesn't change when a player without
+# gsis_id (listed with the esb_id as placeholder gsis_id) gets one later.
+# The key is never stored, every release can derive it.
+.player_key <- function(df) {
+  if (!"esb_id" %in% names(df)) {
+    return(as.character(df$gsis_id))
+  }
+  dplyr::coalesce(
+    dplyr::na_if(as.character(df$esb_id), ""),
+    as.character(df$gsis_id)
+  )
+}
+
+# Translate gsis IDs (e.g. of a released mapping or the manual overwrite file)
+# to the key of the player in `basis`. A known `esb_id` is the key. Otherwise
+# the key of the basis player with this gsis_id is used. That covers players
+# who got an esb_id after they were stored with the gsis_id as key. Unknown
+# gsis IDs stay as they are: a placeholder gsis_id is the esb_id, i.e. the key.
+.translate_key <- function(gsis_ids, basis, esb_ids = NA_character_) {
+  gsis_ids <- as.character(gsis_ids)
+  dplyr::coalesce(
+    dplyr::na_if(as.character(esb_ids), ""),
+    .player_key(basis)[match(gsis_ids, basis$gsis_id)],
+    gsis_ids
+  )
+}
 
 .convert_ids <- function(df) {
   df |>

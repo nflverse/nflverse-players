@@ -45,16 +45,26 @@ order:
    updated.
 2. **Components.** The raw data is summarised into components (tag
    `players_components`). The most important one is **basis**: one row per
-   player with the `gsis_id` as primary key and basic info such as name,
-   birth date, and seasons played. OTC, PFF, draft, and NGS data are joined by
-   IDs they already share with basis (`gsis_id`, `pff_id`, `esb_id`, ...).
-3. **Mappings.** PFR and ESPN don't know the `gsis_id`. Their IDs are
-   matched to basis players by name and other variables (see below). This
-   step runs after basis, so new players can be matched on the same day.
+   player with basic info such as name, birth date, and seasons played.
+   Players without `gsis_id` (mostly rookies in the offseason) get their
+   `esb_id` as placeholder `gsis_id`. OTC, PFF, draft, and NGS data are joined
+   by IDs they already share with basis (`gsis_id`, `pff_id`, `esb_id`, ...).
+3. **Mappings.** PFR and ESPN don't know NFL IDs. Their IDs are matched to
+   basis players by name and other variables (see below). This step runs
+   after basis, so new players can be matched on the same day.
 4. **Full dataset.** All components are joined, the manual overwrite file is
    applied, the result is checked, and released to this repo
    (`players_components`) and to nflverse-data (`players`, used by
    `nflreadr::load_players()`).
+
+## The player key
+
+Internally, players are identified by a key: the `esb_id`, or the `gsis_id`
+for the few players without `esb_id`. Unlike the `gsis_id`, the key doesn't
+change when a player gets a `gsis_id` later, so their PFR and ESPN matches and
+manual overwrites stay with them. The key is never stored: the PFR and ESPN
+mappings list `gsis_id` and `esb_id`, and the key is derived from them. The
+released data looks the same as before, placeholder `gsis_id`s included.
 
 ## Matching PFR and ESPN IDs
 
@@ -92,7 +102,8 @@ Automatic matching will never be perfect.
 [`inst/players_manual_overwrite.json`](inst/players_manual_overwrite.json)
 is the final word: it sets (or, with `""`, removes) any ID of any player. It
 is applied after matching, and IDs it assigns are never matched to another
-player. See the [contribution guide](.github/CONTRIBUTING.md) for how to
+player. Entries are keyed by `gsis_id`. An entry keyed by a placeholder
+`gsis_id` keeps working after the player gets a real one. See the [contribution guide](.github/CONTRIBUTING.md) for how to
 change it.
 
 ## Checks before every release
@@ -105,8 +116,10 @@ aborts too. It checks
 - duplicated IDs (an ID must belong to exactly one player),
 - IDs with an invalid format (e.g. an ESPN ID in the PFR column),
 - rows without `gsis_id`,
-- whether a large share of players or IDs disappeared or changed (more than
-  5%, which usually means broken input data),
+- whether a large share of players (compared by key) or IDs disappeared or
+  changed (more than 5%, which usually means broken input data),
+- players whose `gsis_id` changed although their `esb_id` didn't (a warning:
+  the key relies on `esb_id`s never changing),
 - whether every manual overwrite entry was applied.
 
 Problems that were already in the released data are reported as warnings, so

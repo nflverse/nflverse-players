@@ -35,8 +35,9 @@ released dataset. Nothing is released if a check fails.
 Currently, the following components will be joined:
 \itemize{
 \item{Basis data, containing basic player info and \code{gsis_id}}
-\item{PFR data, adding \code{pfr_id}}
-\item{ESPN data, adding \code{espn_id}}
+\item{PFR data, adding \code{pfr_id} (joined by \code{esb_id}, or \code{gsis_id} for
+players without \code{esb_id})}
+\item{ESPN data, adding \code{espn_id} (joined like PFR data)}
 \item{OTC data, adding overthecap player IDs (\code{otc_id}) and \code{pff_id}}
 \item{PFF data, adding \code{pff_position} and \code{pff_status}}
 \item{Draft data, joined by \code{esb_id} (2008+ drafts) or \code{pfr_id} (older

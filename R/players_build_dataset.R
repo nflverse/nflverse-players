@@ -6,8 +6,9 @@
 #' Currently, the following components will be joined:
 #' \itemize{
 #'  \item{Basis data, containing basic player info and `gsis_id`}
-#'  \item{PFR data, adding `pfr_id`}
-#'  \item{ESPN data, adding `espn_id`}
+#'  \item{PFR data, adding `pfr_id` (joined by `esb_id`, or `gsis_id` for
+#'  players without `esb_id`)}
+#'  \item{ESPN data, adding `espn_id` (joined like PFR data)}
 #'  \item{OTC data, adding overthecap player IDs (`otc_id`) and `pff_id`}
 #'  \item{PFF data, adding `pff_position` and `pff_status`}
 #'  \item{Draft data, joined by `esb_id` (2008+ drafts) or `pfr_id` (older
@@ -42,15 +43,13 @@ players_build_dataset <- function(
   basis <- players_download("basis")
 
   pfr <- players_download("pfr") |>
-    dplyr::select(gsis_id, pfr_id) |>
-    remove_duplicated("pfr_id")
+    .mapping_ids(basis, "pfr_id")
 
   pff <- players_download("pff") |>
     remove_duplicated("pff_id")
 
   espn <- players_download("espn") |>
-    dplyr::select(gsis_id, espn_id) |>
-    remove_duplicated("espn_id")
+    .mapping_ids(basis, "espn_id")
 
   otc <- players_download("otc") |>
     dplyr::filter(!is.na(gsis_id)) |>
@@ -64,14 +63,10 @@ players_build_dataset <- function(
   ngs <- players_download("ngs")
 
   players_no_overwrites <- basis |>
-    dplyr::left_join(
-      pfr,
-      by = "gsis_id"
-    ) |>
-    dplyr::left_join(
-      espn,
-      by = "gsis_id"
-    ) |>
+    dplyr::mutate(key = .player_key(basis)) |>
+    dplyr::left_join(pfr, by = "key") |>
+    dplyr::left_join(espn, by = "key") |>
+    dplyr::select(-key) |>
     dplyr::left_join(
       otc |> dplyr::select(gsis_id, pff_id, otc_id),
       by = "gsis_id"
@@ -162,6 +157,16 @@ players_build_dataset <- function(
   )
 
   invisible(players_full)
+}
+
+# Player keys and IDs of a released PFR or ESPN mapping. IDs that the mapping
+# lists more than once are dropped.
+.mapping_ids <- function(mapping, basis, id_col) {
+  tibble::tibble(
+    key = .mapping_key(mapping, basis),
+    !!id_col := as.character(mapping[[id_col]])
+  ) |>
+    remove_duplicated(id_col)
 }
 
 # Draft data has mixed IDs: 2008+ drafts are listed by esb_id (from the NFL

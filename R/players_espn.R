@@ -17,7 +17,7 @@
 #' agree, and the ESPN date of birth must fit the seasons of the basis player.
 #' This prevents matching a player with an older or younger namesake.
 #'
-#' The function finishes by releasing a ESPN ID to GSIS ID mapping to the release
+#' The function finishes by releasing an ESPN ID to player mapping to the release
 #' tag `players_components` of the nflverse-players repo.
 #'
 #' @details
@@ -70,18 +70,23 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
 
   reconciled <- .reconcile_ids(
     fresh = fresh |>
-      dplyr::select(gsis_id, id = espn_id, method = espn_match_method),
+      dplyr::select(key, id = espn_id, method = espn_match_method),
     previous = previous,
     keep_previous = mode == "reconcile",
     reserved = .manual_reserved_ids("espn_id", players_basis)
   )
+  reconciled$report <- .report_with_gsis(reconciled$report, players_basis)
   .reconcile_report_summary(reconciled$report, "ESPN")
   .save_reconcile_report(reconciled$report, "espn")
   .check_reconcile_changes(reconciled$report, "ESPN")
 
-  # THE MAPPING REALLY ONLY LISTS GSIS ID AND ESPN ID (AND HOW THEY WERE MATCHED)
-  espn_mapping <- reconciled$mapping |>
-    dplyr::select(gsis_id, espn_id = id, espn_match_method = method)
+  # THE MAPPING LISTS GSIS ID, ESB ID AND ESPN ID (AND HOW THEY WERE MATCHED)
+  espn_mapping <- .mapping_release(
+    reconciled$mapping,
+    players_basis,
+    id_col = "espn_id",
+    method_col = "espn_match_method"
+  )
 
   .players_save(
     espn_mapping,
@@ -207,7 +212,11 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
   current_season = .current_season()
 ) {
   players_basis |>
-    dplyr::mutate(espn_id = NA_character_, espn_match_method = NA_character_) |>
+    dplyr::mutate(
+      key = .player_key(players_basis),
+      espn_id = NA_character_,
+      espn_match_method = NA_character_
+    ) |>
     .espn_join(
       espn_basis,
       by = "full_name_dob",
@@ -235,7 +244,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
     ) |>
     .espn_join(espn_basis, by = "full_name", current_season = current_season) |>
     remove_duplicated("espn_id") |>
-    dplyr::select(gsis_id, espn_id, espn_match_method) |>
+    dplyr::select(key, gsis_id, espn_id, espn_match_method) |>
     strip_nflverse_attributes() |>
     tibble::as_tibble()
 }
@@ -302,10 +311,10 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
   )
 
   candidates <- players_basis |>
-    dplyr::filter(!is.na(gsis_id), is.na(espn_id), !is.na(join_name)) |>
+    dplyr::filter(!is.na(key), is.na(espn_id), !is.na(join_name)) |>
     dplyr::transmute(
       join_name,
-      gsis_id,
+      key,
       rookie_season,
       last_season,
       birth_date = as.Date(birth_date),
@@ -347,7 +356,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
       )
     ) |>
     # A MATCH IS ONLY VALID IF IT IS UNIQUE IN BOTH DIRECTIONS
-    remove_duplicated("gsis_id") |>
+    remove_duplicated("key") |>
     remove_duplicated("espn_id")
 
   if (isTRUE(verbose)) {
@@ -358,7 +367,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
     )
   }
 
-  id_vec <- joined$espn_id |> rlang::set_names(joined$gsis_id)
+  id_vec <- joined$espn_id |> rlang::set_names(joined$key)
 
   players_basis$join_name <- NULL
   .espn_fill_ids(players_basis, id_vec, method = by)
@@ -370,8 +379,8 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
   }
   players_basis |>
     dplyr::mutate(
-      fill = is.na(espn_id) & gsis_id %in% names(id_vec),
-      espn_id = dplyr::if_else(fill, unname(id_vec[gsis_id]), espn_id),
+      fill = is.na(espn_id) & key %in% names(id_vec),
+      espn_id = dplyr::if_else(fill, unname(id_vec[key]), espn_id),
       espn_match_method = dplyr::if_else(fill, method, espn_match_method),
       fill = NULL
     )
@@ -438,8 +447,13 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
   checked <- previous |>
     dplyr::left_join(
       players_basis |>
-        dplyr::select(gsis_id, birth_date, rookie_season, last_season),
-      by = "gsis_id"
+        dplyr::transmute(
+          key = .player_key(players_basis),
+          birth_date,
+          rookie_season,
+          last_season
+        ),
+      by = "key"
     ) |>
     dplyr::left_join(
       espn_basis |>
@@ -465,7 +479,7 @@ players_espn_release <- function(mode = .id_mode("PLAYERS_ESPN_REBUILD")) {
     )
 
   dplyr::case_when(
-    !checked$gsis_id %in% players_basis$gsis_id ~ "gsis_not_in_basis",
+    !checked$key %in% .player_key(players_basis) ~ "key_not_in_basis",
     !checked$id %in% espn_basis$espn_id ~ "id_not_in_source",
     !checked$plausible ~ "implausible_dob_or_era",
     TRUE ~ NA_character_

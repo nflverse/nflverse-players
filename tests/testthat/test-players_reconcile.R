@@ -3,7 +3,7 @@ test_that("reconcile keeps previous matches that the fresh run can't reproduce",
     fresh = new_fresh("A", "1", "name"),
     previous = new_previous(c("A", "B"), c("1", "2"))
   )
-  expect_equal(out$mapping$gsis_id, c("A", "B"))
+  expect_equal(out$mapping$key, c("A", "B"))
   expect_equal(out$mapping$id, c("1", "2"))
   expect_equal(out$mapping$origin, c("both", "previous"))
 })
@@ -17,8 +17,8 @@ test_that("reconcile replaces previous matches that fail the checks", {
       drop_reason = "implausible_dob_or_era"
     )
   )
-  expect_equal(out$mapping$gsis_id, "ROOKIE")
-  report <- out$report[order(out$report$gsis_id), ]
+  expect_equal(out$mapping$key, "ROOKIE")
+  report <- out$report[order(out$report$key), ]
   expect_equal(report$status, c("added", "removed"))
   expect_equal(report$reason, c(NA, "implausible_dob_or_era"))
 })
@@ -28,8 +28,8 @@ test_that("a strong fresh match beats a legacy previous match", {
     fresh = new_fresh("ROOKIE", "1", "full_name_dob"),
     previous = new_previous("VETERAN", "1")
   )
-  expect_equal(out$mapping$gsis_id, "ROOKIE")
-  removed <- out$report[out$report$gsis_id == "VETERAN", ]
+  expect_equal(out$mapping$key, "ROOKIE")
+  removed <- out$report[out$report$key == "VETERAN", ]
   expect_equal(removed$reason, "conflict_with_stronger_match")
 })
 
@@ -38,7 +38,7 @@ test_that("a weak fresh match doesn't take an ID from a previous match", {
     fresh = new_fresh("B", "1", "full_name"),
     previous = new_previous("A", "1")
   )
-  expect_equal(out$mapping$gsis_id, "A")
+  expect_equal(out$mapping$key, "A")
 })
 
 test_that("an equally strong fresh match doesn't replace a player's previous ID", {
@@ -74,7 +74,7 @@ test_that("reconcile results are one-to-one", {
     ),
     previous = new_previous(c("A", "B", "D"), c("9", "1", "3"))
   )
-  expect_equal(anyDuplicated(out$mapping$gsis_id), 0)
+  expect_equal(anyDuplicated(out$mapping$key), 0)
   expect_equal(anyDuplicated(out$mapping$id), 0)
 })
 
@@ -84,8 +84,8 @@ test_that("rebuild mode ignores previous matches but reports them", {
     previous = new_previous(c("A", "B"), c("1", "2")),
     keep_previous = FALSE
   )
-  expect_equal(out$mapping$gsis_id, "A")
-  removed <- out$report[out$report$gsis_id == "B", ]
+  expect_equal(out$mapping$key, "A")
+  removed <- out$report[out$report$key == "B", ]
   expect_equal(removed$reason, "rebuild")
 })
 
@@ -98,19 +98,13 @@ test_that("the fresh method replaces a legacy method when both agree", {
   expect_equal(out$report$status, "kept")
 })
 
-test_that(".translate_placeholder_gsis() moves placeholders to new gsis IDs", {
-  basis <- new_basis(gsis_id = "00-0040793", esb_id = "EKE080143")
-  out <- .translate_placeholder_gsis(c("EKE080143", "00-0040793", "XYZ"), basis)
-  expect_equal(out, c("00-0040793", "00-0040793", "XYZ"))
-})
-
 test_that(".check_source_coverage() refuses incomplete sources", {
   expect_no_error(.check_source_coverage(c("1", "2"), c("1", "2"), "PFR"))
   expect_snapshot(error = TRUE, .check_source_coverage(c("1", "2"), "1", "PFR"))
 })
 
 test_that("reconcile never gives a manually reserved ID to another player", {
-  reserved <- tibble::tibble(gsis_id = "00-0030500", id = "WillNi01")
+  reserved <- tibble::tibble(key = "00-0030500", id = "WillNi01")
   out <- .reconcile_ids(
     fresh = new_fresh(
       c("00-0039045", "00-0030500"),
@@ -120,19 +114,19 @@ test_that("reconcile never gives a manually reserved ID to another player", {
     previous = new_previous("00-0039045", "WillNi01"),
     reserved = reserved
   )
-  expect_equal(out$mapping$gsis_id, "00-0030500")
-  dropped <- out$report[out$report$gsis_id == "00-0039045", ]
+  expect_equal(out$mapping$key, "00-0030500")
+  dropped <- out$report[out$report$key == "00-0039045", ]
   expect_equal(dropped$reason, "id_reserved_by_manual_overwrite")
 })
 
-test_that(".manual_reserved_ids() ignores removals and translates placeholders", {
+test_that(".manual_reserved_ids() ignores removals and translates keys", {
   manual <- tibble::tibble(
     gsis_id = c("EKE080143", "00-0000002", "00-0000003"),
     pfr_id = c("EkejPa00", "", NA)
   )
   basis <- new_basis(gsis_id = "00-0040793", esb_id = "EKE080143")
   reserved <- .manual_reserved_ids("pfr_id", basis, manual_ids = manual)
-  expect_equal(reserved$gsis_id, "00-0040793")
+  expect_equal(reserved$key, "EKE080143")
   expect_equal(reserved$id, "EkejPa00")
   expect_equal(
     nrow(.manual_reserved_ids("otc_id", basis, manual_ids = manual)),
@@ -140,21 +134,24 @@ test_that(".manual_reserved_ids() ignores removals and translates placeholders",
   )
 })
 
-test_that(".previous_mapping() translates placeholders and marks legacy matches", {
+test_that(".previous_mapping() translates keys and marks legacy matches", {
   local_release_env(list(
     pfr = tibble::tibble(
       gsis_id = c("EKE080143", "00-0000001", "00-0000002"),
       pfr_id = c("EkejPa00", "DoexJo00", "")
     )
   ))
-  basis <- new_basis(gsis_id = "00-0040793", esb_id = "EKE080143")
+  basis <- dplyr::bind_rows(
+    new_basis(gsis_id = "00-0040793", esb_id = "EKE080143"),
+    new_basis()
+  )
 
   previous <- .previous_mapping("pfr", "pfr_id", "pfr_match_method", basis)
 
   expect_equal(
     previous,
     tibble::tibble(
-      gsis_id = c("00-0040793", "00-0000001"),
+      key = c("EKE080143", "DOE000001"),
       id = c("EkejPa00", "DoexJo00"),
       method = NA_character_
     )

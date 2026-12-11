@@ -17,7 +17,12 @@ which means their IDs can't be matched and a namesake might get them instead.
 
 Players without \code{gsis_id} in the raw roster files get the \code{gsis_id} that the
 raw NGS files (release tag \code{raw_ngs}) list for their \code{esb_id}. Otherwise
-their \code{esb_id} serves as placeholder \code{gsis_id}.}
+their \code{esb_id} serves as placeholder \code{gsis_id}.
+
+Other components identify players by their \code{esb_id} (or \code{gsis_id} if they
+have no \code{esb_id}), so nothing is lost when a placeholder \code{gsis_id} is
+replaced. \code{\link[=players_check]{players_check()}} warns if a player's \code{gsis_id} changes in any
+other way.}
 }
 \value{
 Returns the players basis dataset invisibly

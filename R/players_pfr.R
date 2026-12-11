@@ -14,7 +14,7 @@
 #' must overlap (with a tolerance of two seasons). This prevents matching a
 #' player with an older or younger namesake.
 #'
-#' The function finishes by releasing a PFR ID to GSIS ID mapping to the release
+#' The function finishes by releasing a PFR ID to player mapping to the release
 #' tag `players_components` of the nflverse-players repo.
 #'
 #' @details
@@ -41,13 +41,17 @@
 #'
 #' @section Reconcile:
 #' Previously released matches are re-checked with the same rules as fresh
-#' matches. They are dropped if the gsis_id isn't part of the basis data
+#' matches. They are dropped if the player isn't part of the basis data
 #' anymore, if the PFR ID doesn't exist in the source anymore, or if the
 #' seasons don't overlap. Fresh and previous matches are then merged so that
-#' every gsis_id and every PFR ID is used once at most. Stronger matches
+#' every player and every PFR ID is used once at most. Stronger matches
 #' (name and rookie season) beat weaker matches (name only). On equal strength,
 #' previous matches win. The returned data carries a report of all changes in
 #' the attribute `"reconcile_report"`.
+#'
+#' Players are identified by their `esb_id` (or `gsis_id` if they have no
+#' `esb_id`), so a match is kept when a player without `gsis_id` gets one.
+#' The released mapping lists `gsis_id` and `esb_id`.
 #'
 #' @return Returns the players PFR dataset invisibly
 #' @export
@@ -88,19 +92,23 @@ players_pfr_release <- function(
   )
 
   reconciled <- .reconcile_ids(
-    fresh = fresh |>
-      dplyr::select(gsis_id, id = pfr_id, method = pfr_match_method),
+    fresh = fresh |> dplyr::select(key, id = pfr_id, method = pfr_match_method),
     previous = previous,
     keep_previous = mode == "reconcile",
     reserved = .manual_reserved_ids("pfr_id", players_basis)
   )
+  reconciled$report <- .report_with_gsis(reconciled$report, players_basis)
   .reconcile_report_summary(reconciled$report, "PFR")
   .save_reconcile_report(reconciled$report, "pfr")
   .check_reconcile_changes(reconciled$report, "PFR")
 
-  # THE MAPPING REALLY ONLY LISTS GSIS ID AND PFR ID (AND HOW THEY WERE MATCHED)
-  pfr_mapping <- reconciled$mapping |>
-    dplyr::select(gsis_id, pfr_id = id, pfr_match_method = method)
+  # THE MAPPING LISTS GSIS ID, ESB ID AND PFR ID (AND HOW THEY WERE MATCHED)
+  pfr_mapping <- .mapping_release(
+    reconciled$mapping,
+    players_basis,
+    id_col = "pfr_id",
+    method_col = "pfr_match_method"
+  )
 
   .players_save(
     pfr_mapping,
@@ -167,7 +175,11 @@ players_pfr_release <- function(
   current_season = .current_season()
 ) {
   players_basis |>
-    dplyr::mutate(pfr_id = NA_character_, pfr_match_method = NA_character_) |>
+    dplyr::mutate(
+      key = .player_key(players_basis),
+      pfr_id = NA_character_,
+      pfr_match_method = NA_character_
+    ) |>
     .pfr_join(
       pfr_basis,
       by = "name_rookie_season",
@@ -176,7 +188,7 @@ players_pfr_release <- function(
     .pfr_join(pfr_basis, by = "name", current_season = current_season) |>
     .pfr_join(pfr_basis, by = "first_last", current_season = current_season) |>
     remove_duplicated("pfr_id") |>
-    dplyr::select(gsis_id, pfr_id, pfr_match_method) |>
+    dplyr::select(key, gsis_id, pfr_id, pfr_match_method) |>
     strip_nflverse_attributes() |>
     tibble::as_tibble()
 }
@@ -216,8 +228,8 @@ players_pfr_release <- function(
     )
 
   joined <- players_basis |>
-    dplyr::filter(!is.na(gsis_id), is.na(pfr_id), !is.na(join_name)) |>
-    dplyr::select(join_name, gsis_id, rookie_season, last_season) |>
+    dplyr::filter(!is.na(key), is.na(pfr_id), !is.na(join_name)) |>
+    dplyr::select(join_name, key, rookie_season, last_season) |>
     dplyr::inner_join(
       pfr_candidates,
       by = "join_name",
@@ -240,7 +252,7 @@ players_pfr_release <- function(
       )
     ) |>
     # A MATCH IS ONLY VALID IF IT IS UNIQUE IN BOTH DIRECTIONS
-    remove_duplicated("gsis_id") |>
+    remove_duplicated("key") |>
     remove_duplicated("pfr_id")
 
   if (isTRUE(verbose)) {
@@ -251,7 +263,7 @@ players_pfr_release <- function(
     )
   }
 
-  id_vec <- joined$pfr_id |> rlang::set_names(joined$gsis_id)
+  id_vec <- joined$pfr_id |> rlang::set_names(joined$key)
 
   players_basis$join_name <- NULL
   .pfr_fill_ids(players_basis, id_vec, method = by)
@@ -263,8 +275,8 @@ players_pfr_release <- function(
   }
   players_basis |>
     dplyr::mutate(
-      fill = is.na(pfr_id) & gsis_id %in% names(id_vec),
-      pfr_id = dplyr::if_else(fill, unname(id_vec[gsis_id]), pfr_id),
+      fill = is.na(pfr_id) & key %in% names(id_vec),
+      pfr_id = dplyr::if_else(fill, unname(id_vec[key]), pfr_id),
       pfr_match_method = dplyr::if_else(fill, method, pfr_match_method),
       fill = NULL
     )
@@ -311,8 +323,13 @@ players_pfr_release <- function(
 ) {
   checked <- previous |>
     dplyr::left_join(
-      players_basis |> dplyr::select(gsis_id, rookie_season, last_season),
-      by = "gsis_id"
+      players_basis |>
+        dplyr::transmute(
+          key = .player_key(players_basis),
+          rookie_season,
+          last_season
+        ),
+      by = "key"
     ) |>
     dplyr::left_join(
       pfr_basis |>
@@ -337,7 +354,7 @@ players_pfr_release <- function(
     )
 
   dplyr::case_when(
-    !checked$gsis_id %in% players_basis$gsis_id ~ "gsis_not_in_basis",
+    !checked$key %in% .player_key(players_basis) ~ "key_not_in_basis",
     !checked$id %in% pfr_basis$pfr_id ~ "id_not_in_source",
     !checked$plausible ~ "implausible_era",
     TRUE ~ NA_character_

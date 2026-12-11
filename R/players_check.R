@@ -14,13 +14,18 @@
 #' The following checks are run.
 #' \describe{
 #'  \item{`duplicated_ids`}{Every value of
-#'  `r cli::ansi_collapse(validate_ids())` must be unique.}
+#'  `r cli::ansi_collapse(validate_ids())` must be unique, and so must the
+#'  player key (`esb_id`, or `gsis_id` for players without `esb_id`).}
 #'  \item{`missing_gsis_id`}{Every row needs a `gsis_id`.}
 #'  \item{`invalid_ids`}{IDs must match the format of their ID type, e.g.
 #'  ESPN IDs are numbers. Catches IDs in the wrong column, URLs, and blanks.}
 #'  \item{`dropped_players`}{Only with `old`. Players of `old` that are missing
-#'  in `new`. Placeholder gsis IDs that moved to a new gsis ID don't count.
-#'  Error if more than `max_change_share` of players dropped.}
+#'  in `new`. Players are compared by key, so a player who gets a `gsis_id`
+#'  isn't dropped. Error if more than `max_change_share` of players dropped.}
+#'  \item{`gsis_id_changes`}{Only with `old`. Players whose `gsis_id` changed
+#'  although their `esb_id` didn't, other than a placeholder `gsis_id` that
+#'  was replaced. Always a warning: it means that the key assumption (an
+#'  `esb_id` never changes) might be wrong.}
 #'  \item{`id_changes`}{Only with `old`. Share of released IDs that were
 #'  changed or removed. Error if more than `max_change_share` per ID type.}
 #'  \item{`manual_*`}{Only with `manual_ids`. Entries of the manual overwrite
@@ -56,12 +61,16 @@ players_check <- function(
 ) {
   new <- .check_prepare(new)
   old <- if (!is.null(old)) .check_prepare(old)
+  # players are compared by key (see .player_key())
+  new <- .with_key(new, if (is.null(old)) new else old)
+  old <- if (!is.null(old)) .with_key(old, new)
 
   out <- dplyr::bind_rows(
     .check_duplicates(new, old),
     .check_missing_gsis(new),
     .check_formats(new, old),
     if (!is.null(old)) .check_dropped_players(new, old, max_change_share),
+    if (!is.null(old)) .check_gsis_changes(new, old),
     if (!is.null(old)) .check_id_changes(new, old, max_change_share),
     if (!is.null(manual_ids)) .check_manual(new, manual_ids, old_manual_ids)
   )
@@ -188,9 +197,17 @@ players_check_markdown <- function(check) {
 }
 
 .check_duplicates <- function(new, old = NULL) {
-  ids <- intersect(validate_ids(), names(new))
+  ids <- c(intersect(validate_ids(), names(new)), "key")
   rows <- lapply(ids, function(id) {
     mults <- identify_duplicated(new, id, verbose = FALSE)
+    if (id == "key") {
+      # duplicated esb IDs and gsis IDs are reported already
+      reported <- unlist(lapply(
+        intersect(c("esb_id", "gsis_id"), names(new)),
+        \(x) new[[x]][duplicated(new[[x]]) & !is.na(new[[x]])]
+      ))
+      mults <- mults[!mults$key %in% reported, ]
+    }
     values <- unique(mults[[id]])
     # duplicates that were released before are warnings, see players_check()
     known <- if (!is.null(old) && id %in% names(old)) {
@@ -254,7 +271,7 @@ players_check_markdown <- function(check) {
     value <- new[[id]]
     invalid <- !is.na(value) & !grepl(formats[[id]], value)
     known <- if (!is.null(old) && id %in% names(old)) {
-      invalid & .check_known(new$gsis_id, value, old$gsis_id, old[[id]])
+      invalid & .check_known(new$key, value, old$key, old[[id]])
     } else {
       rep(FALSE, length(value))
     }
@@ -288,11 +305,7 @@ players_check_markdown <- function(check) {
 }
 
 .check_dropped_players <- function(new, old, max_change_share) {
-  dropped <- old[!old$gsis_id %in% new$gsis_id, ]
-  # placeholder gsis IDs (esb IDs) are replaced once a player gets a gsis_id
-  if ("esb_id" %in% names(new)) {
-    dropped <- dropped[!dropped$gsis_id %in% new$esb_id, ]
-  }
+  dropped <- old[!old$key %in% new$key, ]
   share <- nrow(dropped) / max(nrow(old), 1)
   .check_row(
     "dropped_players",
@@ -313,6 +326,30 @@ players_check_markdown <- function(check) {
       100 * max_change_share
     ),
     dropped[.check_context(dropped)]
+  )
+}
+
+.check_gsis_changes <- function(new, old) {
+  changed <- old |>
+    dplyr::select("key", old_gsis_id = "gsis_id") |>
+    dplyr::inner_join(
+      new[unique(c("key", .check_context(new)))],
+      by = "key"
+    ) |>
+    # a placeholder gsis_id is the key. Duplicated keys are reported by
+    # .check_duplicates().
+    dplyr::filter(
+      old_gsis_id != gsis_id,
+      old_gsis_id != key,
+      !key %in% key[duplicated(key)]
+    )
+  .check_row(
+    "gsis_id_changes",
+    NA_character_,
+    if (nrow(changed) > 0) "warning" else "pass",
+    nrow(changed),
+    paste(nrow(changed), "players got a new gsis_id with the same esb_id"),
+    changed
   )
 }
 
@@ -356,7 +393,10 @@ players_check_markdown <- function(check) {
   ids <- intersect(overwrite_ids(), names(manual_ids))
   long <- function(m) {
     m |>
-      dplyr::select("gsis_id", tidyselect::all_of(ids)) |>
+      dplyr::select(
+        tidyselect::any_of(c("gsis_id", "key")),
+        tidyselect::all_of(ids)
+      ) |>
       dplyr::mutate(dplyr::across(tidyselect::all_of(ids), as.character)) |>
       tidyr::pivot_longer(
         tidyselect::all_of(ids),
@@ -389,12 +429,13 @@ players_check_markdown <- function(check) {
     }
   }
 
-  # duplicated keys: the second entry silently wins
-  dup_key <- manual_ids$gsis_id %in%
-    manual_ids$gsis_id[duplicated(manual_ids$gsis_id)]
+  # two entries for the same player, also through a placeholder gsis_id: only
+  # one of them applies
+  keys <- .translate_key(manual_ids$gsis_id, new)
+  dup_key <- keys %in% keys[duplicated(keys)]
 
   # keys that don't exist in the data do nothing (typo?)
-  unknown_key <- !manual_ids$gsis_id %in% c(new$gsis_id, new$esb_id)
+  unknown_key <- !keys %in% new$key
 
   # the same ID assigned to more than one player
   assigned <- entries[entries$value != "", ]
@@ -408,20 +449,21 @@ players_check_markdown <- function(check) {
   invalid <- entries$value != "" &
     !mapply(\(v, t) grepl(formats[[t]], v), entries$value, entries$id_type)
 
-  # every entry must be applied (catches placeholder keys that couldn't be
-  # translated and data that was built without overwrites)
-  translated <- .translate_manual_keys(manual_ids, new) |>
-    suppressMessages() |>
+  # every entry must be applied (catches data that was built without
+  # overwrites)
+  translated <- manual_ids |>
+    dplyr::mutate(key = .manual_keys(manual_ids, new)) |>
+    dplyr::filter(!is.na(key)) |>
     long()
   lookup <- new |>
-    dplyr::select("gsis_id", tidyselect::any_of(ids)) |>
+    dplyr::select("key", tidyselect::any_of(ids)) |>
     tidyr::pivot_longer(
-      -"gsis_id",
+      -"key",
       names_to = "id_type",
       values_to = "actual"
     )
   applied <- translated |>
-    dplyr::inner_join(lookup, by = c("gsis_id", "id_type")) |>
+    dplyr::inner_join(lookup, by = c("key", "id_type")) |>
     dplyr::mutate(
       expected = dplyr::na_if(value, ""),
       ok = (is.na(expected) & is.na(actual)) |
@@ -435,7 +477,11 @@ players_check_markdown <- function(check) {
       NA_character_,
       status(dup_key, known_key),
       sum(dup_key),
-      paste(sum(dup_key), "entries with a gsis_id that is listed twice"),
+      paste(
+        sum(dup_key),
+        "entries for a player who has another entry (gsis_id listed twice, or",
+        "both the placeholder and the new gsis_id)"
+      ),
       manual_ids[dup_key, ]
     ),
     .check_row(

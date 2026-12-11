@@ -29,5 +29,7 @@ This function replaces player IDs in \code{players_df} with IDs in \code{manual_
 It replaces the values of the variables \code{ids_to_replace} in \code{players_df} with
 their values in \code{manual_ids}. Replacement is only done in the value in
 \code{manual_ids} is NOT \code{NA}. Both \code{players_df} and \code{manual_ids} require the
-variable \code{gsis_id} for the replacement.
+variable \code{gsis_id} for the replacement. Entries apply to the player with
+this \code{gsis_id}, or with this \code{esb_id} (players without \code{gsis_id} are listed
+with their \code{esb_id} as placeholder \code{gsis_id}).
 }

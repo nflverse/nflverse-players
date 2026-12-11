@@ -162,7 +162,7 @@ test_that(".pfr_check_previous() explains why a previous match is dropped", {
     new_pfr_basis(pfr_id = "GoodPl00")
   )
   previous <- new_previous(
-    gsis_id = c("00-0000001", "00-0000002", "00-0000003", "00-9999999"),
+    key = c("DOE000001", "DOE000002", "DOE000003", "DOE999999"),
     id = c("OldxPl00", "GoodPl00", "GoneId00", "GoodPl00")
   )
   reasons <- .pfr_check_previous(
@@ -173,7 +173,7 @@ test_that(".pfr_check_previous() explains why a previous match is dropped", {
   )
   expect_equal(
     reasons,
-    c("implausible_era", NA, "id_not_in_source", "gsis_not_in_basis")
+    c("implausible_era", NA, "id_not_in_source", "key_not_in_basis")
   )
 })
 
@@ -189,7 +189,7 @@ test_that("players_pfr_release() moves a wrongly matched ID to the rookie", {
   out <- run_pfr_release()
 
   saved <- read_dry_run(dir, "players_components", "players_pfr")
-  expect_named(saved, c("gsis_id", "pfr_id", "pfr_match_method"))
+  expect_named(saved, c("gsis_id", "esb_id", "pfr_id", "pfr_match_method"))
   expect_equal(
     saved[c("gsis_id", "pfr_id")],
     tibble::tibble(
