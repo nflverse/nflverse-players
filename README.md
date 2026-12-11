@@ -43,7 +43,7 @@ around the draft.
 - `players_basis_release()`: build and release the basis data (one row per
   player, basic player info and `gsis_id`)
 - `players_pfr_release()`, `players_espn_release()`: match PFR and ESPN IDs to
-  `gsis_id`s and release the mappings
+  basis players and release the mappings
 - `players_otc_release()`: release Over The Cap IDs (`otc_id` and `pff_id`)
 - `players_pff_release()`: release PFF player data (joined by `pff_id`)
 - `players_draft_release()`: release draft data (round, pick, team, year)
@@ -52,9 +52,16 @@ around the draft.
   release tag of this repo
 - `players_check()`: data checks that gate the releases (duplicated and
   invalid IDs, dropped players, large changes, patches)
+  - `players_check_report()`, `players_check_markdown()`: print the result
+    of the checks, or format it as a markdown table
+  - `players_check_abort()`: abort if a check failed
 - `players_diff()`: compare two versions of the players data
+  - `players_diff_summary()`: count the differences per ID and type of
+    change
 - `players_dry_run()`: run any of the above without uploading anything
 - `players_validate()`: find duplicated IDs in a table
+  - `players_validate_extract_duplicated()`: extract the duplicated rows of
+    one ID
 - `players_patches()`: load the patches of single values and the ID
   crosswalk
 
