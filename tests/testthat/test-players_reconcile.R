@@ -103,7 +103,7 @@ test_that(".check_source_coverage() refuses incomplete sources", {
   expect_snapshot(error = TRUE, .check_source_coverage(c("1", "2"), "1", "PFR"))
 })
 
-test_that("reconcile never gives a manually reserved ID to another player", {
+test_that("reconcile never gives a reserved ID to another player", {
   reserved <- tibble::tibble(key = "00-0030500", id = "WillNi01")
   out <- .reconcile_ids(
     fresh = new_fresh(
@@ -116,22 +116,19 @@ test_that("reconcile never gives a manually reserved ID to another player", {
   )
   expect_equal(out$mapping$key, "00-0030500")
   dropped <- out$report[out$report$key == "00-0039045", ]
-  expect_equal(dropped$reason, "id_reserved_by_manual_overwrite")
+  expect_equal(dropped$reason, "id_reserved_by_patch")
 })
 
-test_that(".manual_reserved_ids() ignores removals and translates keys", {
-  manual <- tibble::tibble(
-    gsis_id = c("EKE080143", "00-0000002", "00-0000003"),
-    pfr_id = c("EkejPa00", "", NA)
+test_that(".patch_reserved_ids() ignores removals and translates keys", {
+  patches <- new_patches(
+    gsis_id = c("00-0040793", "00-0000002"),
+    to = c("EkejPa00", NA)
   )
   basis <- new_basis(gsis_id = "00-0040793", esb_id = "EKE080143")
-  reserved <- .manual_reserved_ids("pfr_id", basis, manual_ids = manual)
+  reserved <- .patch_reserved_ids("pfr_id", basis, patches)
   expect_equal(reserved$key, "EKE080143")
   expect_equal(reserved$id, "EkejPa00")
-  expect_equal(
-    nrow(.manual_reserved_ids("otc_id", basis, manual_ids = manual)),
-    0
-  )
+  expect_equal(nrow(.patch_reserved_ids("otc_id", basis, patches)), 0)
 })
 
 test_that(".previous_mapping() translates keys and marks legacy matches", {

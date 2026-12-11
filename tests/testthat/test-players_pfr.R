@@ -222,11 +222,11 @@ test_that("players_pfr_release() rebuild mode drops matches it can't reproduce",
   expect_equal(report$reason[report$gsis_id == "00-0000005"], "rebuild")
 })
 
-test_that("players_pfr_release() never matches an ID that the manual file assigns", {
+test_that("players_pfr_release() never matches an ID that a patch assigns", {
   withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")
   local_release_env(
     list(basis = pfr_release_basis(), pfr = pfr_release_previous()),
-    manual = new_manual(gsis_id = "00-0000005", pfr_id = "DoexJo00")
+    patches = new_patches(gsis_id = "00-0000005", to = "DoexJo00")
   )
 
   out <- run_pfr_release()
@@ -235,7 +235,7 @@ test_that("players_pfr_release() never matches an ID that the manual file assign
   report <- attr(out, "reconcile_report")
   expect_equal(
     report$reason[report$gsis_id == "00-0000001"],
-    "id_reserved_by_manual_overwrite"
+    "id_reserved_by_patch"
   )
 })
 

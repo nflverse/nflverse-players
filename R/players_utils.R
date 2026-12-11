@@ -53,7 +53,7 @@ validate_ids <- function() c(relevant_ids(), "esb_id", "smart_id")
   )
 }
 
-# Translate gsis IDs (e.g. of a released mapping or the manual overwrite file)
+# Translate gsis IDs (e.g. of a released mapping or a patch keyed by gsis_id)
 # to the key of the player in `basis`. A known `esb_id` is the key. Otherwise
 # the key of the basis player with this gsis_id is used. That covers players
 # who got an esb_id after they were stored with the gsis_id as key. Unknown
@@ -92,8 +92,8 @@ fix_headshot_url <- function(data) {
 }
 
 upload_no_overwrites <- function(data, release = FALSE) {
-  if (!is.null(attr(data, "manual_overwrite"))) {
-    cli::cli_abort("Won't upload files with applied overwrites!")
+  if (!is.null(attr(data, "id_patches_applied"))) {
+    cli::cli_abort("Won't upload files with applied ID patches!")
   }
 
   if (isTRUE(release)) {

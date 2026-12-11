@@ -7,7 +7,7 @@
 players_build_dataset(
   release = FALSE,
   old = NULL,
-  manual_ids = players_manual_ids_fetch(),
+  patches = players_patches(),
   check = TRUE
 )
 }
@@ -19,7 +19,7 @@ repos. Aborts without uploading anything if a check fails.}
 \item{old}{Released players data to compare with. If \code{NULL} and \code{release} is
 \code{TRUE}, the released dataset is downloaded. Aborts if it can't be loaded.}
 
-\item{manual_ids}{Manual overwrites, see \code{\link[=players_manual_ids_fetch]{players_manual_ids_fetch()}}.}
+\item{patches}{Patches of single values, see \code{\link[=players_patches]{players_patches()}}.}
 
 \item{check}{If \code{FALSE}, skip \code{\link[=players_check]{players_check()}}. Only possible if \code{release}
 is \code{FALSE}.}

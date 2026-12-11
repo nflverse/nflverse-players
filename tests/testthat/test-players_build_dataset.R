@@ -7,7 +7,7 @@ test_that(".join_draft() removes stale draft data after a pfr_id changed", {
   joined <- .join_draft(players, new_draft())
   expect_equal(joined$draft_year, c(1974L, NA))
 
-  # a manual overwrite moves the pfr_id to the right player
+  # an ID patch moves the pfr_id to the right player
   joined$pfr_id <- c(NA, "AnthCh20")
   rejoined <- .join_draft(joined, new_draft())
   expect_equal(rejoined$draft_year, c(NA, 1974L))
@@ -55,14 +55,16 @@ test_that(".draft_date_range() covers late drafts", {
 
 # players_build_dataset() end to end ----------------------------------------
 
-test_that("players_build_dataset() releases overwritten IDs with matching draft data", {
+test_that("players_build_dataset() releases patched values with matching draft data", {
   components <- build_components()
   components$full <- components$basis
   dir <- local_release_env(
     components,
-    manual = new_manual(
-      gsis_id = c("00-0000384", "ANT103822"),
-      pfr_id = c("", "AnthCh20")
+    patches = new_patches(
+      esb_id = c("ANT099322", "ANT103822", "ANT103822"),
+      column = c("pfr_id", "birth_date", "pfr_id"),
+      from = c(NA, "1990-05-05", NA),
+      to = c(NA, "1951-03-01", "AnthCh20")
     )
   )
 
@@ -71,6 +73,7 @@ test_that("players_build_dataset() releases overwritten IDs with matching draft 
   released <- read_dry_run(dir, "players_components", "players_full")
   expect_equal(released, out, ignore_attr = TRUE)
   expect_equal(released$pfr_id, c(NA, "AnthCh20"))
+  expect_equal(released$birth_date, c("1990-05-05", "1951-03-01"))
   expect_equal(released$draft_year, c(NA, 1974L))
   no_overwrites <- read_dry_run(
     dir,
@@ -90,7 +93,7 @@ test_that("players_build_dataset() releases nothing if a check fails", {
   # assigns an ESPN ID that is already matched to another player
   dir <- local_release_env(
     components,
-    manual = new_manual(gsis_id = "ANT103822", espn_id = "1001")
+    patches = new_patches(esb_id = "ANT103822", column = "espn_id", to = "1001")
   )
 
   expect_snapshot(
@@ -118,13 +121,13 @@ test_that("players_build_dataset() can't release without checks", {
   )
 })
 
-test_that("matches and manual IDs survive a new gsis_id and a missing esb_id", {
-  manual <- new_manual(gsis_id = "EKE080143", nfl_id = "40099")
-  first <- run_pipeline(pipeline_roster(), pipeline_released(), manual)
+test_that("matches and patched IDs survive a new gsis_id and a missing esb_id", {
+  patches <- new_patches(esb_id = "EKE080143", column = "nfl_id", to = "40099")
+  first <- run_pipeline(pipeline_roster(), pipeline_released(), patches)
   second <- run_pipeline(
     pipeline_roster(rookie_gsis_id = "00-0040793"),
     first[c("basis", "pfr", "espn", "full")],
-    manual
+    patches
   )
 
   expect_named(

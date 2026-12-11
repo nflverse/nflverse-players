@@ -268,10 +268,10 @@ pipeline_released <- function() {
 # Runs the basis, PFR, ESPN and full dataset releases with `released` as the
 # released components. Returns the components this run releases and the
 # reconcile reports.
-run_pipeline <- function(roster, released, manual = new_manual()) {
+run_pipeline <- function(roster, released, patches = new_patches()) {
   components <- build_components()
   components[names(released)] <- released
-  dir <- local_release_env(components, manual = manual)
+  dir <- local_release_env(components, patches = patches)
   path <- withr::local_tempfile(fileext = ".rds")
   saveRDS(roster, path)
   local_mocked_bindings(

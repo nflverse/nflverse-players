@@ -16,7 +16,7 @@ Release functions publish to public GitHub releases that nflverse users load.
 
 - PFR/ESPN mappings are reconciled with the previous release, not rebuilt. Don't add code that silently starts from scratch (e.g. when a download fails): previous matches would be lost for good.
 - In `players_check()`, problems a change introduces are errors, problems that were already released are warnings.
-- Fix single wrong IDs with an entry in `inst/players_manual_overwrite.json`, not with player-specific code in the matching. Read the contribution guide (`.github/CONTRIBUTING.md`) first. The file is sorted by `gsis_id` descending and written with `jsonlite::write_json(pretty = TRUE)`. `""` removes an ID. `players_manual_ids_clean()` drops entries that the automated mappings already produce.
+- Fix single wrong values with a record in `inst/players_patches.dcf`, not with player-specific code in the matching. Read the contribution guide (`.github/CONTRIBUTING.md`) first. One record per value with a reason, keyed by `esb_id` (`gsis_id` only for players without `esb_id`), sorted by key, then column (`players_patches()` aborts otherwise). ID patches have no `from`, patches of other values need one. `to: NA` removes a value. Don't add to `inst/players_id_crosswalk.csv` (bulk import without reasons). Obsolete patches show up as warnings of `players_check()`.
 - Show the user which IDs a change moves (`Rscript build/pr_check.R` or `players_diff()`) and let them decide whether the change is intended.
 
 ### Private packages
@@ -61,7 +61,7 @@ devtools::check()
 Data checks run outside the tests:
 
 ```sh
-Rscript build/pr_check.R  # data check of the current code and manual overwrite file, no secrets
+Rscript build/pr_check.R  # data check of the current code and patch files, no secrets
 Rscript build/dry_run.R   # complete pipeline on real data, needs the PFR/OTC secrets
 ```
 
@@ -95,7 +95,7 @@ There are three possible ways to run code, listed in rough order of desirability
 - Don't compute the expected value with the formula of the code under test (the test passes even if the formula is wrong). Use known values or properties (ordering, bounds, invariants).
 - Strive to keep your tests minimal with few comments.
 - Never put code in a `test-{name}.R` file outside of a `test_that()` block. Instead, use `tests/testthat/helper-fixtures.R` (small fixtures, `local_release_env()`) or `tests/testthat/helper-releases.R` (fixtures for end-to-end tests of release functions).
-- Use `local_release_env()` for end-to-end tests of release functions. It mocks downloads, the manual overwrite file, the current season, and fails the test on any upload.
+- Use `local_release_env()` for end-to-end tests of release functions. It mocks downloads, the patch files, the current season, and fails the test on any upload.
 - Avoid `expect_true()` and `expect_false()` in favor of a specific expectation with a better failure message. A few expectations in newer releases that you might not know about are `expect_all_true()`, `expect_all_equal()`, and `expect_r6_class()`.
 - When testing errors and warnings:
   - Only use `expect_error()` or `expect_warning()` if the error or warning has a known class.

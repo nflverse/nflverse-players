@@ -279,14 +279,26 @@ test_that(".espn_prepare_raw() drops non-player rows and parses dates", {
 
 test_that("players_espn_release() moves a wrongly matched ID to the rookie", {
   withr::local_envvar(PLAYERS_MAX_CHANGE_SHARE = "1")
-  dir <- local_release_env(list(
-    basis = espn_release_basis(),
-    espn = tibble::tibble(
-      gsis_id = c("00-0000001", "00-0026836"),
-      espn_id = c("1001", "4685970"),
-      espn_match_method = c("full_name_dob", NA)
+  # the rookie's birth date is wrong in basis, a patch fixes it for the
+  # matching
+  basis <- espn_release_basis()
+  basis$birth_date[basis$gsis_id == "00-0041320"] <- "2003-03-03"
+  dir <- local_release_env(
+    list(
+      basis = basis,
+      espn = tibble::tibble(
+        gsis_id = c("00-0000001", "00-0026836"),
+        espn_id = c("1001", "4685970"),
+        espn_match_method = c("full_name_dob", NA)
+      )
+    ),
+    patches = new_patches(
+      esb_id = "DOE041320",
+      column = "birth_date",
+      from = "2003-03-03",
+      to = "2003-02-02"
     )
-  ))
+  )
   local_mocked_bindings(.espn_basis_load = function() espn_release_source())
 
   out <- suppressMessages(players_espn_release(mode = "reconcile"))
@@ -300,6 +312,7 @@ test_that("players_espn_release() moves a wrongly matched ID to the rookie", {
       espn_id = c("1001", "4685970")
     )
   )
+  expect_equal(saved$espn_match_method[2], "full_name_dob")
   report <- attr(out, "reconcile_report")
   expect_equal(report$status[report$gsis_id == "00-0026836"], "removed")
 })

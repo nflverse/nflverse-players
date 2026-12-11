@@ -2,10 +2,10 @@
 # it also runs on pull requests from forks.
 #
 # Builds the full dataset from the *released* components with the code and the
-# manual overwrite file of the pull request, runs players_check() and writes a
-# report with
+# patch files of the pull request, runs players_check() and writes a report
+# with
 #   1. the check results,
-#   2. every ID that the changes of the manual overwrite file change,
+#   2. every value that the changes of the patch files change,
 #   3. a summary of all differences to the released dataset.
 # The script fails if a check fails.
 #
@@ -13,8 +13,8 @@
 # "Dry Run Players Data" workflow for changes of the matching code.
 #
 # Environment variables:
-#   PLAYERS_BASE_JSON  manual overwrite file of the base branch. Defaults to
-#                      `git show origin/master:inst/players_manual_overwrite.json`
+#   PLAYERS_BASE_REF   git ref of the base branch, the patch files are read
+#                      from it (default origin/master)
 #   PLAYERS_CHECK_DIR  output directory (default build/pr_check)
 #   GITHUB_STEP_SUMMARY  set by GitHub Actions, the report is appended to it
 #
@@ -35,57 +35,82 @@ out_dir <- Sys.getenv("PLAYERS_CHECK_DIR", file.path("build", "pr_check"))
 unlink(out_dir, recursive = TRUE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-read_manual <- function(file) {
-  jsonlite::read_json(file, simplifyVector = TRUE) |>
-    dplyr::mutate(dplyr::across(dplyr::everything(), as.character))
-}
-
-base_json <- Sys.getenv("PLAYERS_BASE_JSON", "")
-if (base_json == "") {
-  base_json <- tempfile(fileext = ".json")
+# A file of the base branch, NULL if it doesn't exist there
+base_ref <- Sys.getenv("PLAYERS_BASE_REF", "origin/master")
+git_show <- function(path) {
+  file <- tempfile(fileext = paste0(".", tools::file_ext(path)))
+  err <- tempfile()
   status <- system2(
     "git",
-    c("show", "origin/master:inst/players_manual_overwrite.json"),
-    stdout = base_json,
-    stderr = FALSE
+    c("show", paste0(base_ref, ":", path)),
+    stdout = file,
+    stderr = err
   )
-  if (!identical(status, 0L)) base_json <- ""
+  if (identical(status, 0L)) {
+    return(file)
+  }
+  # e.g. the file doesn't exist on the base branch, or git refuses the repo
+  # (safe.directory)
+  cli::cli_alert_warning(
+    "Can't read {.file {path}} of {.val {base_ref}}: \\
+    {paste(readLines(err), collapse = ' ')}"
+  )
+  NULL
 }
-old_manual <- if (base_json != "" && file.exists(base_json)) {
-  read_manual(base_json)
+
+base_dcf <- git_show("inst/players_patches.dcf")
+base_json <- if (is.null(base_dcf)) {
+  git_show("inst/players_manual_overwrite.json")
 }
-manual <- nflverse.players::players_manual_ids_fetch()
+old_patches <- if (!is.null(base_dcf)) {
+  nflverse.players::players_patches(
+    base_dcf,
+    git_show("inst/players_id_crosswalk.csv")
+  )
+} else if (!is.null(base_json)) {
+  # Only in the pull request that converts the manual overwrite JSON to the
+  # patch files (remove after it is merged)
+  options(json_to_dcf.functions_only = TRUE)
+  source(file.path("data-raw", "json_to_dcf.R"), local = TRUE)
+  json_to_patches(
+    base_json,
+    nflverse.players::players_download("basis", local_first = FALSE)
+  )
+}
+patches <- nflverse.players::players_patches()
 
 cli::cli_h1("Build dataset from released components")
 old <- nflverse.players::players_download("full", local_first = FALSE)
 new <- nflverse.players::players_build_dataset(
   release = FALSE,
-  manual_ids = manual,
+  patches = patches,
   check = FALSE
 )
 
 check <- nflverse.players::players_check(
   new,
   old = old,
-  manual_ids = manual,
-  old_manual_ids = old_manual
+  patches = patches,
+  old_patches = old_patches
 )
 
 cli::cli_h1("Checks")
 nflverse.players::players_check_report(check)
 
-# The effect of the changes of the manual overwrite file: build the same data
-# with the base version of the file and compare.
-manual_effect <- if (!is.null(old_manual)) {
+# The effect of the changes of the patch files: build the same data with the
+# base version of the files and compare. Patches of other values than IDs are
+# compared too.
+patch_vars <- names(nflverse.players:::.patch_value_columns())
+patch_effect <- if (!is.null(old_patches)) {
   base <- nflverse.players::players_build_dataset(
     release = FALSE,
-    manual_ids = old_manual,
+    patches = old_patches,
     check = FALSE
   ) |>
     suppressMessages()
-  nflverse.players::players_diff(base, new)
+  nflverse.players::players_diff(base, new, vars = patch_vars)
 }
-released_diff <- nflverse.players::players_diff(old, new)
+released_diff <- nflverse.players::players_diff(old, new, vars = patch_vars)
 
 utils::write.csv(
   released_diff,
@@ -93,10 +118,10 @@ utils::write.csv(
   row.names = FALSE,
   na = ""
 )
-if (!is.null(manual_effect)) {
+if (!is.null(patch_effect)) {
   utils::write.csv(
-    manual_effect,
-    file.path(out_dir, "manual_overwrite_effect.csv"),
+    patch_effect,
+    file.path(out_dir, "patch_effect.csv"),
     row.names = FALSE,
     na = ""
   )
@@ -137,12 +162,12 @@ report <- c(
   "",
   nflverse.players::players_check_markdown(check),
   "",
-  "### Effect of the manual overwrite changes",
+  "### Effect of the patch changes",
   "",
-  if (is.null(manual_effect)) {
-    "_Base version of the manual overwrite file not available._"
+  if (is.null(patch_effect)) {
+    "_Base version of the patch files not available._"
   } else {
-    md_table(manual_effect)
+    md_table(patch_effect)
   },
   "",
   "### Differences to the released dataset",

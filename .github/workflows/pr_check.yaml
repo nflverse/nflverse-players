@@ -2,10 +2,10 @@
 # it runs on pull requests from forks, too.
 #
 # Builds the full dataset from the released components with the code and the
-# manual overwrite file of the pull request, runs players_check() and writes a
-# report to the job summary: check results, every ID that the changes of the
-# manual overwrite file change, and a summary of all differences to the
-# released dataset. Fails if a check fails.
+# patch files of the pull request, runs players_check() and writes a report
+# to the job summary: check results, every value that the changes of the
+# patch files change, and a summary of all differences to the released
+# dataset. Fails if a check fails.
 #
 # Changes of the PFR/ESPN matching code need the "Dry Run Players Data"
 # workflow (secrets). For pull requests from forks, a maintainer starts it
@@ -45,19 +45,18 @@ jobs:
       - uses: nflverse/actions/setup@v1
         with:
           install-local: true
-          # the base branch provides the base version of the manual
-          # overwrite file
+          # the base branch provides the base version of the patch files
           fetch-depth: 0
 
-      # $RUNNER_TEMP, not runner.temp: in a container job, runner.temp is
-      # the path on the host
+      # actions/checkout marks the repo as safe only temporarily. In the
+      # container, git refuses the repo (dubious ownership) without it, and
+      # pr_check.R can't read the patch files of the base branch.
       - name: Check data
         run: |
-          base_json="$RUNNER_TEMP/base.json"
-          git show "origin/${BASE_REF}:inst/players_manual_overwrite.json" > "$base_json" || rm -f "$base_json"
-          PLAYERS_BASE_JSON="$base_json" Rscript build/pr_check.R
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          Rscript build/pr_check.R
         env:
-          BASE_REF: ${{ github.base_ref || 'master' }}
+          PLAYERS_BASE_REF: origin/${{ github.base_ref || 'master' }}
 
       # pr_comment.yaml needs the pull request number. It verifies the number
       # because code of the pull request could change it.
