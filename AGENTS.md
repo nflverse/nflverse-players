@@ -62,7 +62,7 @@ Data checks run outside the tests:
 
 ```sh
 Rscript build/pr_check.R  # data check of the current code and patch files, no secrets
-Rscript build/dry_run.R   # complete pipeline on real data, needs the PFR/OTC secrets
+Rscript build/dry_run.R   # pipeline on real data (basis, PFR, ESPN, full dataset by default), needs the PFR secrets
 ```
 
 While developing, run only the tests of the R files you change (`devtools::test_active_file()`, or `devtools::test(filter = ...)` for several files). Run the full suite with `devtools::test()` before you push (see Git).

@@ -165,7 +165,7 @@ from scratch instead of reconciling, use `id_rebuild` (locally:
 |---|---|---|
 | **R-CMD-check** | every pull request | The code works. Tests are offline and don't depend on released data. |
 | **Check players data** | every pull request, also from forks | Builds the full dataset with the pull request's code and patch files, runs the release checks, and lists every value the change moves. Needs no secrets. The result is posted as a comment. |
-| **Dry run** | pull requests from this repo, or started manually | Runs the complete pipeline, including PFR and ESPN matching, on real data and compares the result with the released data. Nothing is uploaded. For pull requests from forks, a maintainer starts it after reviewing the code because it runs with the repo secrets. It takes the pull request number and the reviewed commit and only runs that commit. |
+| **Dry run** | pull requests from this repo that change `R/`, the patch files, `build/dry_run.R`, or the workflow, or started manually | Runs the pipeline on real data and compares the result with the released data. It rebuilds basis, the PFR and ESPN mappings, and the full dataset; the other components are loaded from the release (a manual run can rebuild them too, input `steps`). Nothing is uploaded. For pull requests from forks, a maintainer starts it after reviewing the code because it runs with the repo secrets. It takes the pull request number and the reviewed commit and only runs that commit. |
 
 Both "R-CMD-check" and "Check players data" must pass before a pull request
 can be merged.
@@ -190,5 +190,6 @@ players_diff(old, new)
 Or run the scripts used by the workflows:
 
 - `Rscript build/pr_check.R`: the pull request data check
-- `Rscript build/dry_run.R`: the complete dry run (needs the PFR and OTC
-  secrets as environment variables)
+- `Rscript build/dry_run.R`: the dry run (needs the PFR secrets as
+  environment variables, and the OTC secrets if `NFLVERSE_PLAYERS_DRY_RUN_STEPS`
+  includes `otc`; see the header of the script)
