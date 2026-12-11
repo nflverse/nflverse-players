@@ -44,7 +44,7 @@ must overlap (with a tolerance of two seasons). This prevents matching a
 player with an older or younger namesake.
 }
 \details{
-The function finishes by releasing a PFR ID to GSIS ID mapping to the release
+The function finishes by releasing a PFR ID to player mapping to the release
 tag \code{players_components} of the nflverse-players repo.
 
 Please note that you have to set the environment variable \code{"PLAYERS_PFR_BASE"}
@@ -56,12 +56,16 @@ the messages by setting \code{options(players_pfr_join.verbose = FALSE)}.
 \section{Reconcile}{
 
 Previously released matches are re-checked with the same rules as fresh
-matches. They are dropped if the gsis_id isn't part of the basis data
+matches. They are dropped if the player isn't part of the basis data
 anymore, if the PFR ID doesn't exist in the source anymore, or if the
 seasons don't overlap. Fresh and previous matches are then merged so that
-every gsis_id and every PFR ID is used once at most. Stronger matches
+every player and every PFR ID is used once at most. Stronger matches
 (name and rookie season) beat weaker matches (name only). On equal strength,
 previous matches win. The returned data carries a report of all changes in
 the attribute \code{"reconcile_report"}.
+
+Players are identified by their \code{esb_id} (or \code{gsis_id} if they have no
+\code{esb_id}), so a match is kept when a player without \code{gsis_id} gets one.
+The released mapping lists \code{gsis_id} and \code{esb_id}.
 }
 

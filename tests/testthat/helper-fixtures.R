@@ -92,21 +92,21 @@ new_raw_roster <- function(...) {
 }
 
 new_previous <- function(
-  gsis_id,
+  key,
   id,
   method = NA_character_,
   drop_reason = NA_character_
 ) {
   tibble::tibble(
-    gsis_id = gsis_id,
+    key = key,
     id = id,
     method = method,
     drop_reason = drop_reason
   )
 }
 
-new_fresh <- function(gsis_id, id, method) {
-  tibble::tibble(gsis_id = gsis_id, id = id, method = method)
+new_fresh <- function(key, id, method) {
+  tibble::tibble(key = key, id = id, method = method)
 }
 
 quiet_joins <- function(env = parent.frame()) {

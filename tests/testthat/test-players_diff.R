@@ -28,6 +28,22 @@ test_that("players_diff() classifies changes", {
   expect_equal(diff$display_name, c("d", "b", "c", "b", "d", "e"))
 })
 
+test_that("players_diff() follows players who get a gsis_id or an esb_id", {
+  old <- tibble::tibble(
+    gsis_id = c("AAA000001", "00-0000002"),
+    esb_id = c("AAA000001", NA),
+    pfr_id = c("1", "2")
+  )
+  new <- tibble::tibble(
+    gsis_id = c("00-0000001", "00-0000002"),
+    esb_id = c("AAA000001", "BBB000002"),
+    pfr_id = c("1", "22")
+  )
+  diff <- players_diff(old, new, ids = "pfr_id")
+  expect_equal(diff$gsis_id, "00-0000002")
+  expect_equal(diff$change, "changed")
+})
+
 test_that("players_diff() compares other variables only on request", {
   old <- tibble::tibble(
     gsis_id = c("A", "B"),

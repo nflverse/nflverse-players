@@ -14,9 +14,12 @@
 # 2. Fresh and previous candidates are ranked by the strength of the method
 #    that created them. Within the same strength, a match found by both runs
 #    beats a previous-only match, which beats a fresh-only match (stability).
-# 3. Candidates are assigned level by level. A gsis_id and an ID can only be
-#    assigned once. Ambiguous candidates of a level (a gsis_id with multiple IDs
-#    or an ID with multiple gsis_ids) are not assigned at all.
+# 3. Candidates are assigned level by level. A player and an ID can only be
+#    assigned once. Ambiguous candidates of a level (a player with multiple IDs
+#    or an ID with multiple players) are not assigned at all.
+#
+# Players are identified by their key (see .player_key()), not the gsis_id: the
+# key doesn't change when a player without gsis_id gets one.
 #
 # The result is a one-to-one mapping plus a report that explains every change
 # compared to the previous mapping.
@@ -44,10 +47,10 @@
   if (rebuild) "rebuild" else "reconcile"
 }
 
-# @param fresh tibble with gsis_id, id, method
-# @param previous tibble with gsis_id, id, method, drop_reason (NA = valid)
+# @param fresh tibble with key, id, method
+# @param previous tibble with key, id, method, drop_reason (NA = valid)
 # @param keep_previous if FALSE, previous matches are only used for reporting
-# @param reserved tibble with gsis_id, id of manual overwrites. An ID that the
+# @param reserved tibble with key, id of manual overwrites. An ID that the
 #   manual overwrite file assigns to a player is never matched automatically
 #   to another player. Otherwise the overwrite would create a duplicate.
 .reconcile_ids <- function(
@@ -60,18 +63,18 @@
     if (is.null(reserved) || nrow(reserved) == 0) {
       return(rep(FALSE, nrow(df)))
     }
-    key <- paste(df$gsis_id, df$id)
-    df$id %in% reserved$id & !key %in% paste(reserved$gsis_id, reserved$id)
+    pair <- paste(df$key, df$id)
+    df$id %in% reserved$id & !pair %in% paste(reserved$key, reserved$id)
   }
 
   fresh <- fresh |>
     dplyr::filter(!is.na(id), id != "") |>
-    dplyr::select(gsis_id, id, method)
+    dplyr::select(key, id, method)
   fresh <- fresh[!reserved_conflict(fresh), ]
   previous <- previous |>
     dplyr::filter(!is.na(id), id != "") |>
     dplyr::mutate(method = dplyr::coalesce(method, "legacy")) |>
-    dplyr::select(gsis_id, id, method, drop_reason)
+    dplyr::select(key, id, method, drop_reason)
   previous$drop_reason[
     is.na(previous$drop_reason) & reserved_conflict(previous)
   ] <-
@@ -80,15 +83,15 @@
   valid_previous <- if (isTRUE(keep_previous)) {
     previous |>
       dplyr::filter(is.na(drop_reason)) |>
-      dplyr::select(gsis_id, id, method)
+      dplyr::select(key, id, method)
   } else {
-    previous[0, c("gsis_id", "id", "method")]
+    previous[0, c("key", "id", "method")]
   }
 
   candidates <- dplyr::full_join(
     fresh,
     valid_previous,
-    by = c("gsis_id", "id"),
+    by = c("key", "id"),
     suffix = c("_fresh", "_previous")
   ) |>
     dplyr::mutate(
@@ -106,7 +109,7 @@
       method = dplyr::coalesce(method_fresh, method_previous),
       origin_rank = match(origin, c("both", "previous", "fresh"))
     ) |>
-    dplyr::arrange(dplyr::desc(strength), origin_rank, gsis_id)
+    dplyr::arrange(dplyr::desc(strength), origin_rank, key)
 
   levels <- candidates |>
     dplyr::distinct(strength, origin_rank)
@@ -118,26 +121,26 @@
       dplyr::filter(
         strength == levels$strength[i],
         origin_rank == levels$origin_rank[i],
-        !gsis_id %in% assigned$gsis_id,
+        !key %in% assigned$key,
         !id %in% assigned$id
       )
     # count both directions before dropping anything, otherwise dropping one
     # side of a conflict would make the other side look unique
-    is_ambiguous <- level$gsis_id %in%
-      level$gsis_id[duplicated(level$gsis_id)] |
+    is_ambiguous <- level$key %in%
+      level$key[duplicated(level$key)] |
       level$id %in% level$id[duplicated(level$id)]
-    ambiguous <- c(ambiguous, paste(level$gsis_id, level$id)[is_ambiguous])
+    ambiguous <- c(ambiguous, paste(level$key, level$id)[is_ambiguous])
     assigned <- dplyr::bind_rows(assigned, level[!is_ambiguous, ])
   }
 
   mapping <- assigned |>
-    dplyr::select(gsis_id, id, method, origin) |>
-    dplyr::arrange(gsis_id)
+    dplyr::select(key, id, method, origin) |>
+    dplyr::arrange(key)
 
   report <- dplyr::full_join(
-    previous |> dplyr::select(gsis_id, previous_id = id, drop_reason),
-    mapping |> dplyr::select(gsis_id, new_id = id, method, origin),
-    by = "gsis_id"
+    previous |> dplyr::select(key, previous_id = id, drop_reason),
+    mapping |> dplyr::select(key, new_id = id, method, origin),
+    by = "key"
   ) |>
     dplyr::mutate(
       status = dplyr::case_when(
@@ -150,12 +153,12 @@
         status %in% c("kept", "added") ~ NA_character_,
         !is.na(drop_reason) ~ drop_reason,
         !isTRUE(keep_previous) ~ "rebuild",
-        paste(gsis_id, previous_id) %in% ambiguous ~ "ambiguous",
+        paste(key, previous_id) %in% ambiguous ~ "ambiguous",
         TRUE ~ "conflict_with_stronger_match"
       )
     ) |>
     dplyr::select(
-      gsis_id,
+      key,
       previous_id,
       new_id,
       status,
@@ -163,7 +166,7 @@
       method,
       origin
     ) |>
-    dplyr::arrange(status, gsis_id)
+    dplyr::arrange(status, key)
 
   list(mapping = mapping, report = report)
 }
@@ -176,10 +179,10 @@
   manual_ids = players_manual_ids_fetch()
 ) {
   if (!id_col %in% names(manual_ids)) {
-    return(tibble::tibble(gsis_id = character(), id = character()))
+    return(tibble::tibble(key = character(), id = character()))
   }
   tibble::tibble(
-    gsis_id = .translate_placeholder_gsis(manual_ids$gsis_id, basis),
+    key = .translate_key(manual_ids$gsis_id, basis),
     id = as.character(manual_ids[[id_col]])
   ) |>
     dplyr::filter(!is.na(id), id != "")
@@ -206,9 +209,9 @@
   invisible(report)
 }
 
-# Load the previously released mapping and translate gsis IDs. Players without
-# a gsis_id are listed with their esb_id until the NFL assigns a gsis_id. Once
-# that happens, the mapping is moved to the new gsis_id.
+# Load the previously released mapping and translate it to player keys.
+# Mappings released before the switch to the key only list the gsis_id, see
+# .translate_key().
 #
 # If the previous mapping is `required` (reconcile mode), a failed download
 # aborts. Continuing without it would silently turn the run into a rebuild and
@@ -240,7 +243,7 @@
   )
   if (is.null(previous) || nrow(previous) == 0) {
     return(tibble::tibble(
-      gsis_id = character(),
+      key = character(),
       id = character(),
       method = character()
     ))
@@ -250,23 +253,43 @@
   }
 
   tibble::tibble(
-    gsis_id = .translate_placeholder_gsis(previous$gsis_id, basis),
+    key = .mapping_key(previous, basis),
     id = as.character(previous[[id_col]]),
     method = previous[[method_col]]
   ) |>
     dplyr::filter(!is.na(id), id != "")
 }
 
-# Translate gsis IDs that are actually esb_ids (placeholders for players
-# without a gsis_id) to the gsis_id that the player got later.
-.translate_placeholder_gsis <- function(gsis_ids, basis) {
-  lookup <- basis |>
-    dplyr::filter(!is.na(esb_id), gsis_id != esb_id) |>
-    dplyr::distinct(esb_id, .keep_all = TRUE)
-  lookup <- rlang::set_names(lookup$gsis_id, lookup$esb_id)
-  translate <- !gsis_ids %in% basis$gsis_id & gsis_ids %in% names(lookup)
-  gsis_ids[translate] <- unname(lookup[gsis_ids[translate]])
-  gsis_ids
+# Player keys of a released mapping (gsis_id, and esb_id since the switch to
+# the key)
+.mapping_key <- function(mapping, basis) {
+  esb_ids <- if ("esb_id" %in% names(mapping)) mapping$esb_id else NA_character_
+  .translate_key(mapping$gsis_id, basis, esb_ids)
+}
+
+# The released mapping lists gsis_id and esb_id. The key is derived again.
+.mapping_release <- function(mapping, basis, id_col, method_col) {
+  ids <- tibble::tibble(
+    key = .player_key(basis),
+    gsis_id = basis$gsis_id,
+    esb_id = basis$esb_id
+  )
+  out <- mapping |>
+    dplyr::left_join(ids, by = "key") |>
+    dplyr::select(gsis_id, esb_id, id, method) |>
+    dplyr::arrange(gsis_id)
+  names(out)[3:4] <- c(id_col, method_col)
+  out
+}
+
+# gsis_id of the player as context in the reconcile report
+.report_with_gsis <- function(report, basis) {
+  report |>
+    dplyr::left_join(
+      tibble::tibble(key = .player_key(basis), gsis_id = basis$gsis_id),
+      by = "key"
+    ) |>
+    dplyr::relocate(gsis_id, .after = key)
 }
 
 # Abort if the source lost a large share of previously matched IDs. This

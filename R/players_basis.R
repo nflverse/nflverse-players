@@ -18,6 +18,11 @@
 #' raw NGS files (release tag `raw_ngs`) list for their `esb_id`. Otherwise
 #' their `esb_id` serves as placeholder `gsis_id`.
 #'
+#' Other components identify players by their `esb_id` (or `gsis_id` if they
+#' have no `esb_id`), so nothing is lost when a placeholder `gsis_id` is
+#' replaced. [players_check()] warns if a player's `gsis_id` changes in any
+#' other way.
+#'
 #' @return Returns the players basis dataset invisibly
 #'
 #' @export

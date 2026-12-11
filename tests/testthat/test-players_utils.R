@@ -101,3 +101,21 @@ test_that(".check_private_package() explains missing private packages", {
   expect_no_error(.check_private_package("rlang"))
   expect_snapshot(error = TRUE, .check_private_package("notapackage"))
 })
+
+test_that(".translate_key() finds the key of gsis IDs", {
+  basis <- dplyr::bind_rows(
+    new_basis(gsis_id = "00-0040793", esb_id = "EKE080143"),
+    new_basis(gsis_id = "00-0036806", esb_id = NA),
+    # stored without esb_id before
+    new_basis(gsis_id = "00-0036807", esb_id = "AHM000001")
+  )
+  out <- .translate_key(
+    c("EKE080143", "00-0040793", "00-0036806", "00-0036807", "XYZ", "00-9"),
+    basis,
+    esb_ids = c(NA, NA, NA, NA, NA, "DOE000009")
+  )
+  expect_equal(
+    out,
+    c("EKE080143", "EKE080143", "00-0036806", "AHM000001", "XYZ", "DOE000009")
+  )
+})

@@ -16,8 +16,8 @@ players_diff(
 players_diff_summary(diff)
 }
 \arguments{
-\item{old, new}{Data frames with the variable \code{gsis_id} and at least one of
-the variables listed in \code{ids}.}
+\item{old, new}{Data frames with the variable \code{gsis_id}, optionally
+\code{esb_id}, and at least one of the variables listed in \code{ids}.}
 
 \item{ids}{ID variables to compare. Variables missing in one of the tables
 are skipped.}
@@ -32,14 +32,17 @@ that are added to the output to make it easier to review changes.}
 }
 \value{
 A tibble with one row per changed value and the variables
-\code{gsis_id}, \code{id_type} (the compared variable), \code{old}, \code{new}, \code{change}
-(one of \code{"added"}, \code{"removed"}, \code{"changed"}, \code{"new_player"},
-\code{"dropped_player"}) and the \code{context} variables.
+\code{gsis_id} (of \code{new} if the player is in \code{new}), \code{id_type} (the compared
+variable), \code{old}, \code{new}, \code{change} (one of \code{"added"}, \code{"removed"},
+\code{"changed"}, \code{"new_player"}, \code{"dropped_player"}) and the \code{context}
+variables.
 }
 \description{
 Compares player IDs (and optionally other variables) of two versions of a
 players table (e.g. the released \code{players_full} and the result of a dry run)
-and lists every difference.
+and lists every difference. Players are identified by their \code{esb_id}, or
+their \code{gsis_id} if they have no \code{esb_id}. So a player who gets a \code{gsis_id}
+is still the same player.
 Use it to review the effect of code changes or a rebuild before anything
 gets released.
 }

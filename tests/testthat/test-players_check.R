@@ -10,6 +10,15 @@ test_that("new duplicated IDs are errors", {
   expect_equal(check$n[check$id_type %in% "espn_id"][1], 1L)
 })
 
+test_that("an esb_id that is the gsis_id of a player without esb_id is a duplicate", {
+  players <- new_players(
+    gsis_id = c("00-0000001", "AAA000001", "00-0000003"),
+    esb_id = c("AAA000001", NA, "CCC000003")
+  )
+  check <- players_check(players)
+  expect_equal(check_status(check, "duplicated_ids", "key"), "error")
+})
+
 test_that("duplicated IDs that were released before are warnings", {
   players <- new_players(espn_id = c("1", "1", NA))
   check <- players_check(players, old = players)
@@ -51,6 +60,24 @@ test_that("dropping too many players is an error", {
 test_that("a placeholder gsis_id that got a real gsis_id isn't dropped", {
   released <- new_players(gsis_id = c("00-0000001", "00-0000002", "CCC000003"))
   check <- players_check(new_players(), old = released)
+  expect_equal(check_status(check, "dropped_players"), "pass")
+})
+
+test_that("a player without esb_id who gets one isn't dropped", {
+  released <- new_players(esb_id = c("AAA000001", "BBB000002", NA))
+  check <- players_check(new_players(), old = released)
+  expect_equal(check_status(check, "dropped_players"), "pass")
+})
+
+test_that("a changed gsis_id of the same esb_id is a warning", {
+  released <- new_players(gsis_id = c("00-0000001", "00-0000002", "CCC000003"))
+  new <- new_players(gsis_id = c("00-0000009", "00-0000002", "00-0000003"))
+  check <- players_check(new, old = released)
+  expect_equal(check_status(check, "gsis_id_changes"), "warning")
+  expect_equal(
+    check$rows[[which(check$check == "gsis_id_changes")]]$gsis_id,
+    "00-0000009"
+  )
   expect_equal(check_status(check, "dropped_players"), "pass")
 })
 
@@ -115,6 +142,20 @@ test_that("manual entries must not assign an ID twice", {
   )
   check <- players_check(new_players(), manual_ids = manual)
   expect_equal(check_status(check, "manual_duplicated_ids"), "error")
+})
+
+test_that("a gsis_id listed twice in the manual file is an error", {
+  manual <- new_manual(
+    gsis_id = c("00-0000001", "00-0000001"),
+    pfr_id = c("CoexJa00", "DoexJo00")
+  )
+  check <- players_check(new_players(), manual_ids = manual)
+  expect_equal(check_status(check, "manual_duplicated_keys"), "error")
+
+  # entries for the placeholder and the new gsis_id of the same player
+  manual$gsis_id[1] <- "AAA000001"
+  check <- players_check(new_players(), manual_ids = manual)
+  expect_equal(check_status(check, "manual_duplicated_keys"), "warning")
 })
 
 test_that("invalid manual IDs are errors unless the base file had them", {

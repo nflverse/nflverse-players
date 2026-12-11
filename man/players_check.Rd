@@ -61,20 +61,26 @@ change for problems it didn't create.
 The following checks are run.
 \describe{
 \item{\code{duplicated_ids}}{Every value of
-gsis_id, pfr_id, pff_id, otc_id, espn_id, nfl_id, esb_id, and smart_id must be unique.}
+gsis_id, pfr_id, pff_id, otc_id, espn_id, nfl_id, esb_id, and smart_id must be unique, and so must the
+player key (\code{esb_id}, or \code{gsis_id} for players without \code{esb_id}).}
 \item{\code{missing_gsis_id}}{Every row needs a \code{gsis_id}.}
 \item{\code{invalid_ids}}{IDs must match the format of their ID type, e.g.
 ESPN IDs are numbers. Catches IDs in the wrong column, URLs, and blanks.}
 \item{\code{dropped_players}}{Only with \code{old}. Players of \code{old} that are missing
-in \code{new}. Placeholder gsis IDs that moved to a new gsis ID don't count.
-Error if more than \code{max_change_share} of players dropped.}
+in \code{new}. Players are compared by key, so a player who gets a \code{gsis_id}
+isn't dropped. Error if more than \code{max_change_share} of players dropped.}
+\item{\code{gsis_id_changes}}{Only with \code{old}. Players whose \code{gsis_id} changed
+although their \code{esb_id} didn't, other than a placeholder \code{gsis_id} that
+was replaced. Always a warning: it means that the key assumption (an
+\code{esb_id} never changes) might be wrong.}
 \item{\code{id_changes}}{Only with \code{old}. Share of released IDs that were
 changed or removed. Error if more than \code{max_change_share} per ID type.}
 \item{\verb{manual_*}}{Only with \code{manual_ids}. Entries of the manual overwrite
 file must have unique keys, must not assign the same ID twice, must have
 valid IDs, and must be applied in \code{new} (i.e. \code{new} must contain the
 overwrites). Keys that don't exist in \code{new} are a warning only because
-they do nothing.}
+they do nothing. So are entries for both the placeholder and the new
+\code{gsis_id} of a player: the entry of the new \code{gsis_id} applies.}
 }
 }
 \seealso{

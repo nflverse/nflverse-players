@@ -240,7 +240,7 @@ test_that(".espn_check_previous() explains why a previous match is dropped", {
     new_espn_basis(espn_id = "1001")
   )
   previous <- new_previous(
-    gsis_id = c("00-0000001", "00-0000002", "00-0000003", "00-9999999"),
+    key = c("DOE000001", "DOE000002", "DOE000003", "DOE999999"),
     id = c("16800", "1001", "404", "1001")
   )
 
@@ -253,7 +253,7 @@ test_that(".espn_check_previous() explains why a previous match is dropped", {
 
   expect_equal(
     reasons,
-    c("implausible_dob_or_era", NA, "id_not_in_source", "gsis_not_in_basis")
+    c("implausible_dob_or_era", NA, "id_not_in_source", "key_not_in_basis")
   )
 })
 
@@ -292,7 +292,7 @@ test_that("players_espn_release() moves a wrongly matched ID to the rookie", {
   out <- suppressMessages(players_espn_release(mode = "reconcile"))
 
   saved <- read_dry_run(dir, "players_components", "players_espn")
-  expect_named(saved, c("gsis_id", "espn_id", "espn_match_method"))
+  expect_named(saved, c("gsis_id", "esb_id", "espn_id", "espn_match_method"))
   expect_equal(
     saved[c("gsis_id", "espn_id")],
     tibble::tibble(
