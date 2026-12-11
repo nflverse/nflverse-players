@@ -13,7 +13,11 @@ directory \code{./build/raw_roster}.}
 \item{supplement_rosters}{If \code{TRUE} (the default), players that are listed
 in \code{\link[nflreadr:load_rosters]{nflreadr::load_rosters()}} but missing in the raw roster files are added.
 The raw roster files miss some players (mostly offseason and camp players),
-which means their IDs can't be matched and a namesake might get them instead.}
+which means their IDs can't be matched and a namesake might get them instead.
+
+Players without \code{gsis_id} in the raw roster files get the \code{gsis_id} that the
+raw NGS files (release tag \code{raw_ngs}) list for their \code{esb_id}. Otherwise
+their \code{esb_id} serves as placeholder \code{gsis_id}.}
 }
 \value{
 Returns the players basis dataset invisibly

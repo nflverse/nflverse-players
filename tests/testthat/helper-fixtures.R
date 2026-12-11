@@ -162,6 +162,7 @@ local_release_env <- function(
       components[[type]]
     },
     players_manual_ids_fetch = function() manual,
+    .basis_ngs_gsis_ids = function(...) NULL,
     .current_season = function() current_season,
     .nflverse_save = function(...) stop("Tried to upload!"),
     .nflverse_upload = function(...) stop("Tried to upload!"),

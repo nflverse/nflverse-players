@@ -7,6 +7,47 @@ test_that(".basis_resolve_gsis() uses a later gsis_id for placeholder rows", {
   expect_equal(out, c("00-0040793", "00-0040793", "BEA416041"))
 })
 
+test_that(".basis_resolve_gsis() takes gsis IDs from NGS if the rosters have none", {
+  ngs_ids <- tibble::tibble(
+    season = c(2026L, 2026L, 2026L, 2026L, 2026L),
+    esb_id = c("BAR591037", "EKE080143", "DOE000001", "AAA000001", "BBB000002"),
+    gsis_id = c(
+      "00-0040789",
+      "00-0000009",
+      "00-0040793",
+      "00-0000005",
+      "00-0000005"
+    )
+  )
+  out <- .basis_resolve_gsis(
+    gsis_id = c(NA, NA, "00-0040793", NA, NA, NA),
+    esb_id = c(
+      "BAR591037",
+      "EKE080143",
+      "EKE080143",
+      "DOE000001",
+      "AAA000001",
+      "CCC000003"
+    ),
+    season = c(2025L, 2025L, 2026L, 2025L, 2025L, 2025L),
+    ngs_ids = ngs_ids
+  )
+  # NGS fills BAR591037. The roster gsis_id wins for EKE080143. NGS can't
+  # give a gsis_id the rosters use (DOE000001) or one it gives to two players
+  # (AAA000001).
+  expect_equal(
+    out,
+    c(
+      "00-0040789",
+      "00-0040793",
+      "00-0040793",
+      "DOE000001",
+      "AAA000001",
+      "CCC000003"
+    )
+  )
+})
+
 test_that(".basis_summarise() lists a player once after he got a gsis_id (#25)", {
   roster <- dplyr::bind_rows(
     new_raw_roster(
