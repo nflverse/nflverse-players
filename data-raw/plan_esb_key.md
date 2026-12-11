@@ -39,6 +39,12 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
 
 ## Steps
 
+- [ ] **0. Prepare the tests (separate PR, before any refactoring).** Everything in this step must pass on the current code. Afterwards, a test may only change where it deliberately names the key.
+  - **Unique `esb_id`s in all fixtures.** `new_basis()` defaults to `esb_id = "DOE000001"` and most tests only override `gsis_id`: `pfr_release_basis()` has 4 players with 1 distinct `esb_id`, `espn_release_basis()` 3 with 1. With `esb_id` as key they would collapse into one player, and tests would fail because of fixtures, not regressions. Check every `new_basis()` call in `tests/testthat/` (36 on 2026-12-11).
+  - **One end-to-end test over two runs:** basis, PFR/ESPN, full dataset, then the player gets a `gsis_id` and everything runs again. The match is kept, the manual entry applies, no check fails.
+  - **One test with a player without `esb_id`** (fallback key) in the mappings and the full dataset.
+  - **`expect_named()` on the released full dataset**, so a key column that leaks into the release, or a lost column, fails.
+  - **`players_diff()` can compare other columns** (name, birth date, ...), not only `validate_ids()`. Make it an option so the PR comment stays readable. Plan 2 needs this too (patches of other values).
 - [ ] **A. Utilities** (`R/players_utils.R`). Add `.player_key()` and `.translate_key()`. Make the key part of the uniqueness checks (`validate_ids()` or an explicit check).
 - [ ] **B. Mappings** (`R/players_reconcile.R`, `R/players_pfr.R`, `R/players_espn.R`)
   - `.reconcile_ids()`: rename `gsis_id` to `key`, logic unchanged. Update the header comment.
@@ -63,6 +69,7 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
   1. `devtools::test()` (read the FAIL count).
   2. `Rscript build/pr_check.R`: no ID moves compared with the released data.
   3. `Rscript build/dry_run.R` (needs PFR/OTC secrets): PFR and ESPN reconcile reports show 0 changed or removed matches because of the migration, and `players_diff(released, dry)` shows only normal daily changes.
+  4. Before/after on the same inputs: `.previous_mapping()` always loads the live release, so dry run inputs change every night. Run the dry run on master and on the branch on the same day, with cached raw data (`overwrite = FALSE`), and compare all columns of both results (the option of step 0), not only IDs. Expected: no difference.
 - [ ] **I. Rollout.** One PR (steps A and D could go first on their own, they don't change results). After merging, start "Update Players Data" manually once with the default `max_change_share`, before the droplet's nightly run. The 5% gate is the safety net: a wrong migration releases nothing.
 
 ## Risks
@@ -73,3 +80,4 @@ One key per player that doesn't change. Nothing moves when a player gets a `gsis
 ## Progress log
 
 - 2026-12-11: plan written.
+- 2026-12-11: step 0 added after reviewing the tests (shared fixture `esb_id`s, no test across runs, `players_diff()` only compares IDs).
