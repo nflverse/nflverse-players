@@ -13,13 +13,16 @@
 #' @return Returns the players ngs dataset invisibly
 #'
 #' @export
-players_ngs_release <- function(overwrite = !interactive()){
+players_ngs_release <- function(overwrite = !interactive()) {
   raw_players_files <- .ngs_download_raw_players(overwrite = overwrite)
   raw_players <- purrr::map(raw_players_files, readRDS) |>
     data.table::rbindlist(fill = TRUE) |>
     janitor::clean_names()
 
   ngs_players <- raw_players |>
+    # NGS sends some missing gsis IDs as "". They would form one group in
+    # slice_max() and could take the nfl_id of a player (nflverse-rosters#97)
+    dplyr::mutate(gsis_id = dplyr::na_if(gsis_id, "")) |>
     dplyr::filter(!is.na(gsis_id), !is.na(gsis_it_id)) |>
     dplyr::slice_max(season, n = 1, by = gsis_id, with_ties = FALSE) |>
     dplyr::select(
@@ -60,7 +63,7 @@ players_ngs_release <- function(overwrite = !interactive()){
 #' @param seasons The seasons for which to release ngs players files
 #'
 #' @export
-.ngs_release_raw_players <- function(seasons){
+.ngs_release_raw_players <- function(seasons) {
   # CREATE TEMPORARY DIRECTORY FOR NGS PLAYERS
   file_dir <- file.path("build", "raw_ngs")
   .ensure_dir(file_dir)
@@ -93,7 +96,7 @@ players_ngs_release <- function(overwrite = !interactive()){
   )
 }
 
-.ngs_save_raw_players <- function(season, file_dir){
+.ngs_save_raw_players <- function(season, file_dir) {
   reqs <- purrr::map(
     .x = teams$team_id,
     .f = .create_team_roster_request,
@@ -133,11 +136,11 @@ players_ngs_release <- function(overwrite = !interactive()){
   return(file_path)
 }
 
-.ngs_is_valid_season <- function(season){
+.ngs_is_valid_season <- function(season) {
   season %in% seq(2016, .current_season())
 }
 
-.create_team_roster_request <- function(season, team_id){
+.create_team_roster_request <- function(season, team_id) {
   .check_private_package("nflapi")
   nflapi::init_ngs_request() |>
     httr2::req_url_path_append("roster", "current") |>
