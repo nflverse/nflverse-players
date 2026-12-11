@@ -1,9 +1,10 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
-#
 # Tests only test code. They run offline and don't depend on released data.
 # Data checks run in the "Check Players Data" and "Dry Run Players Data"
 # workflows and before every release.
+#
+# No secrets here, because it also runs for pull requests from forks. The
+# private packages nflapi and nflverse.espn are suggested only, and the tests
+# don't need them.
 on:
   push:
     branches: [main, master]
@@ -13,56 +14,38 @@ on:
 
 name: R-CMD-check
 
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   R-CMD-check:
-    runs-on: ubuntu-latest
-
+    # the name of a required status check in branch protection
     name: Check in R release
-
-    strategy:
-      fail-fast: false
-
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The package only runs in CI, in this image (see update_players.yaml). It
+    # comes with R, the imports and rcmdcheck, testthat and withr.
+    container: ghcr.io/nflverse/r-runner:latest
     env:
       R_KEEP_PKG_SOURCE: yes
-
+      _R_CHECK_FORCE_SUGGESTS_: false
+      # Without it, the snapshot tests are skipped
+      NOT_CRAN: true
     steps:
+      # not the setup action, because it keeps the credentials
       - uses: actions/checkout@v7
-
-      - uses: r-lib/actions/setup-pandoc@v2
-
-      - uses: r-lib/actions/setup-r@v2
         with:
-          use-public-rspm: true
+          persist-credentials: false
 
-      # read-only token for the private packages nflapi and nflverse.espn.
-      # Fork and Dependabot PRs get no secrets, so it's skipped there. Both
-      # packages are suggested only, so the check works without them.
-      - id: read-token
-        if: >-
-          github.actor != 'dependabot[bot]' &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: nflverse/actions/app-token@v1
-        with:
-          client-id: ${{ vars.NFLVERSE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.NFLVERSE_APP_PRIVATE_KEY }}
-          repositories: nflapi, nflverse-espn
+      # The image has them, this only installs what's missing, e.g. a new
+      # import. Only hard dependencies: the private suggested packages can't
+      # be installed without a token.
+      - name: Install dependencies
+        run: Rscript -e 'pak::local_install_deps(dependencies = "hard"); pak::pkg_install(c("rcmdcheck", "testthat", "withr"))'
 
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        env:
-          GITHUB_PAT: ${{ steps.read-token.outputs.token || github.token }}
-        with:
-          # Without the token, the private suggested packages can't be
-          # installed. Pandoc is set up above, so the pandoc check of
-          # setup-r-dependencies (which resolves all dependencies) is skipped.
-          dependencies: ${{ steps.read-token.outputs.token && '"all"' || '"hard"' }}
-          extra-packages: any::rcmdcheck, any::testthat, any::withr
-          needs: check
+      - name: Check
+        run: Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual", build_args = "--no-manual", error_on = "warning", check_dir = "../check")'
 
-      - uses: r-lib/actions/check-r-package@v2
-        env:
-          _R_CHECK_FORCE_SUGGESTS_: false
-        with:
-          upload-snapshots: true
-          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+      - name: Show the output of failed tests
+        if: failure()
+        run: find ../check -name 'testthat.Rout*' -exec cat {} +
