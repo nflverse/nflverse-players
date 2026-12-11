@@ -79,7 +79,8 @@ changed or removed. Error if more than \code{max_change_share} per ID type.}
 file must have unique keys, must not assign the same ID twice, must have
 valid IDs, and must be applied in \code{new} (i.e. \code{new} must contain the
 overwrites). Keys that don't exist in \code{new} are a warning only because
-they do nothing.}
+they do nothing. So are entries for both the placeholder and the new
+\code{gsis_id} of a player: the entry of the new \code{gsis_id} applies.}
 }
 }
 \seealso{

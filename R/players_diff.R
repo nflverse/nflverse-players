@@ -32,8 +32,9 @@ players_diff <- function(
   context = c("display_name", "rookie_season", "last_season")
 ) {
   ids <- intersect(c(ids, vars), intersect(names(old), names(new)))
-  old <- .with_key(old, new)
-  new <- .with_key(new, old)
+  keyed <- .with_keys(old, new)
+  old <- keyed$old
+  new <- keyed$new
 
   long <- function(df) {
     df |>
@@ -93,16 +94,24 @@ players_diff <- function(
     dplyr::arrange(id_type, change, gsis_id)
 }
 
-# Add the player key (see .player_key()) to `df`. The esb_id is only used if
-# `other`, the data `df` is compared with, has it too.
-.with_key <- function(df, other) {
-  df <- tibble::as_tibble(df)
-  if (!"esb_id" %in% names(other)) {
-    df$key <- as.character(df$gsis_id)
-  } else {
-    df$key <- .player_key(df)
+# Add the player key (see .player_key()) to `old` and `new`. Keys of `old` are
+# translated through `new`, so a player without esb_id who got one later is
+# still the same player. The esb_id is only used if both have it.
+.with_keys <- function(old, new) {
+  new <- tibble::as_tibble(new)
+  if (is.null(old)) {
+    new$key <- .player_key(new)
+    return(list(old = NULL, new = new))
   }
-  df
+  old <- tibble::as_tibble(old)
+  if ("esb_id" %in% names(old) && "esb_id" %in% names(new)) {
+    new$key <- .player_key(new)
+    old$key <- .translate_key(old$gsis_id, new, old$esb_id)
+  } else {
+    new$key <- as.character(new$gsis_id)
+    old$key <- as.character(old$gsis_id)
+  }
+  list(old = old, new = new)
 }
 
 #' @rdname players_diff

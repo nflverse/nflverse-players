@@ -32,7 +32,8 @@
 #'  file must have unique keys, must not assign the same ID twice, must have
 #'  valid IDs, and must be applied in `new` (i.e. `new` must contain the
 #'  overwrites). Keys that don't exist in `new` are a warning only because
-#'  they do nothing.}
+#'  they do nothing. So are entries for both the placeholder and the new
+#'  `gsis_id` of a player: the entry of the new `gsis_id` applies.}
 #' }
 #'
 #' @param new Players data to check.
@@ -62,8 +63,9 @@ players_check <- function(
   new <- .check_prepare(new)
   old <- if (!is.null(old)) .check_prepare(old)
   # players are compared by key (see .player_key())
-  new <- .with_key(new, if (is.null(old)) new else old)
-  old <- if (!is.null(old)) .with_key(old, new)
+  keyed <- .with_keys(old, new)
+  old <- keyed$old
+  new <- keyed$new
 
   out <- dplyr::bind_rows(
     .check_duplicates(new, old),
@@ -429,10 +431,14 @@ players_check_markdown <- function(check) {
     }
   }
 
-  # two entries for the same player, also through a placeholder gsis_id: only
-  # one of them applies
+  # two entries for the same player: only one of them applies. Entries for a
+  # placeholder and the new gsis_id of a player are a warning only:
+  # .manual_keys() applies the entry of the new gsis_id, and the duplicate can
+  # appear through a data change alone, without a change of the file.
   keys <- .translate_key(manual_ids$gsis_id, new)
   dup_key <- keys %in% keys[duplicated(keys)]
+  dup_gsis <- manual_ids$gsis_id %in%
+    manual_ids$gsis_id[duplicated(manual_ids$gsis_id)]
 
   # keys that don't exist in the data do nothing (typo?)
   unknown_key <- !keys %in% new$key
@@ -475,7 +481,7 @@ players_check_markdown <- function(check) {
     .check_row(
       "manual_duplicated_keys",
       NA_character_,
-      status(dup_key, known_key),
+      status(dup_key, known_key | !dup_gsis),
       sum(dup_key),
       paste(
         sum(dup_key),
