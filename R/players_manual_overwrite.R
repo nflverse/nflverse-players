@@ -16,14 +16,20 @@
 #'
 #' @return Returns `players_df` with new values from `manual_ids`
 #' @export
-players_manual_overwrite <- function(players_df,
-                                     manual_ids = players_manual_ids_fetch(),
-                                     ids_to_replace = overwrite_ids()){
+players_manual_overwrite <- function(
+  players_df,
+  manual_ids = players_manual_ids_fetch(),
+  ids_to_replace = overwrite_ids()
+) {
   manual_ids <- .translate_manual_keys(manual_ids, players_df)
   for (id_name in ids_to_replace) {
-    if (!id_name %in% names(players_df)) next
-    original <- players_df[[id_name]] |> rlang::set_names(players_df[["gsis_id"]])
-    replacement <- manual_ids[[id_name]] |> rlang::set_names(manual_ids[["gsis_id"]])
+    if (!id_name %in% names(players_df)) {
+      next
+    }
+    original <- players_df[[id_name]] |>
+      rlang::set_names(players_df[["gsis_id"]])
+    replacement <- manual_ids[[id_name]] |>
+      rlang::set_names(manual_ids[["gsis_id"]])
     players_df[[id_name]] <- overwrite(original, replacement)
   }
   attr(players_df, "manual_overwrite") <- TRUE
@@ -41,13 +47,18 @@ players_manual_overwrite <- function(players_df,
 #' <https://github.com/nflverse/nflverse-players/raw/refs/heads/master/inst/players_manual_overwrite.json>
 #'
 #' @export
-players_manual_ids_fetch <- function(){
-  local_file <- system.file("players_manual_overwrite.json", package = "nflverse.players")
+players_manual_ids_fetch <- function() {
+  local_file <- system.file(
+    "players_manual_overwrite.json",
+    package = "nflverse.players"
+  )
   if (file.exists(local_file)) {
     return(.players_read_json(local_file))
   }
-  cli::cli_alert_warning("Can't find {.path {local_file}}. Going to fetch \\
-                         from GitHub.")
+  cli::cli_alert_warning(
+    "Can't find {.path {local_file}}. Going to fetch \\
+                         from GitHub."
+  )
   temp_file <- tempfile("players_json", fileext = "json")
   on.exit(unlink(temp_file))
   curl::curl_fetch_disk(
@@ -74,8 +85,7 @@ players_manual_ids_fetch <- function(){
 #'
 #' @return Cleaned dataset invisibly
 #' @export
-players_manual_ids_clean <- function(manual_ids = players_manual_ids_fetch()){
-
+players_manual_ids_clean <- function(manual_ids = players_manual_ids_fetch()) {
   pfr <- players_download("pfr") |>
     remove_duplicated("pfr_id")
 
@@ -124,14 +134,19 @@ players_manual_ids_clean <- function(manual_ids = players_manual_ids_fetch()){
       # If the ID in the manual ID json file is the same as the ID created in
       # automated processes (suffix "_auto") then we can drop that ID from the
       # manual ID json file by setting it to NA
-      pfr_id =  dplyr::na_if(pfr_id, pfr_id_auto),
-      pff_id =  dplyr::na_if(pff_id, pff_id_auto),
-      otc_id =  dplyr::na_if(otc_id, otc_id_auto),
+      pfr_id = dplyr::na_if(pfr_id, pfr_id_auto),
+      pff_id = dplyr::na_if(pff_id, pff_id_auto),
+      otc_id = dplyr::na_if(otc_id, otc_id_auto),
       espn_id = dplyr::na_if(espn_id, espn_id_auto),
       nfl_id = dplyr::na_if(nfl_id, nfl_id_auto)
     ) |>
     dplyr::select(
-      gsis_id, espn_id, pfr_id, pff_id, otc_id, nfl_id
+      gsis_id,
+      espn_id,
+      pfr_id,
+      pff_id,
+      otc_id,
+      nfl_id
     ) |>
     dplyr::filter(
       # If all external IDs are NA, there is no point in keeping the gsis ID
@@ -144,7 +159,8 @@ players_manual_ids_clean <- function(manual_ids = players_manual_ids_fetch()){
     update <- utils::menu(
       title = "It is possible to clean up (sort and/or remove some IDs) the manual ID json file.\nDo you wish to overwrite the file?",
       choices = c("Yes", "No")
-    ) == 1
+    ) ==
+      1
     if (isTRUE(update)) {
       # NOTE the pretty arg for better readability
       jsonlite::write_json(
@@ -153,15 +169,17 @@ players_manual_ids_clean <- function(manual_ids = players_manual_ids_fetch()){
         pretty = TRUE
       )
     }
-  } else if (!identical(manual_ids, cleaned)){
-    cli::cli_alert_info("Detected entries that should be cleaned. \\
-                        Please run {.fun players_manual_ids_clean} interactively.")
+  } else if (!identical(manual_ids, cleaned)) {
+    cli::cli_alert_info(
+      "Detected entries that should be cleaned. \\
+                        Please run {.fun players_manual_ids_clean} interactively."
+    )
   }
 
   invisible(cleaned)
 }
 
-overwrite <- function(original_vec, replacement_vec){
+overwrite <- function(original_vec, replacement_vec) {
   # IF THE REPLACEMENT VALUE IS
   # "" -> WE WANT TO SET THE REPLACEMENT TO NA, I.E. REMOVE THE ORIGINAL VALUE!
   # NA -> WE WANT TO KEEP THE ORIGINAL VALUE
@@ -169,8 +187,8 @@ overwrite <- function(original_vec, replacement_vec){
   replacement <- unname(replacement_vec[names(original_vec)])
 
   data.table::fcase(
-    replacement == "", NA_character_,
-    is.na(replacement), original_vec,
+    replacement == ""  , NA_character_ ,
+    is.na(replacement) , original_vec  ,
     default = replacement
   )
 }
@@ -179,7 +197,12 @@ overwrite <- function(original_vec, replacement_vec){
   jsonlite::read_json(file, simplifyVector = TRUE) |>
     .convert_ids() |>
     dplyr::select(
-      gsis_id, espn_id, pfr_id, pff_id, otc_id, nfl_id
+      gsis_id,
+      espn_id,
+      pfr_id,
+      pff_id,
+      otc_id,
+      nfl_id
     )
 }
 
@@ -190,7 +213,9 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
 # be lost. We move them to the new gsis_id, unless the new gsis_id has its own
 # manual entry (which wins).
 .translate_manual_keys <- function(manual_ids, players_df) {
-  if (!all(c("gsis_id", "esb_id") %in% names(players_df))) return(manual_ids)
+  if (!all(c("gsis_id", "esb_id") %in% names(players_df))) {
+    return(manual_ids)
+  }
   translated <- .translate_placeholder_gsis(manual_ids$gsis_id, players_df)
   moved <- translated != manual_ids$gsis_id
   conflict <- moved & translated %in% manual_ids$gsis_id

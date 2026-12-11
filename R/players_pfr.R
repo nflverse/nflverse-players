@@ -51,8 +51,10 @@
 #'
 #' @return Returns the players PFR dataset invisibly
 #' @export
-players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
-                                players_pfr_source = Sys.getenv("PLAYERS_PFR_BASE")){
+players_pfr_release <- function(
+  mode = .id_mode("PLAYERS_PFR_REBUILD"),
+  players_pfr_source = Sys.getenv("PLAYERS_PFR_BASE")
+) {
   mode <- rlang::arg_match(mode, c("reconcile", "rebuild"))
 
   # LOAD PFR ID SOURCE. THE DATASOURCE LIVES IN
@@ -63,8 +65,10 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   # `players_manual_ids_clean()` WOULD MARK OVERWRITES AS OBSOLETE.
   players_basis <- players_download("basis")
   if (!is.null(attr(players_basis, "manual_overwrite"))) {
-    cli::cli_abort("Your basis data contains manual overwrites. \\
-                   This messes up the complete logic. Please fix.")
+    cli::cli_abort(
+      "Your basis data contains manual overwrites. \\
+                   This messes up the complete logic. Please fix."
+    )
   }
 
   fresh <- .pfr_match(players_basis, pfr_basis)
@@ -77,10 +81,15 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
     required = mode == "reconcile"
   )
   .check_source_coverage(previous$id, pfr_basis$pfr_id, "PFR")
-  previous$drop_reason <- .pfr_check_previous(previous, players_basis, pfr_basis)
+  previous$drop_reason <- .pfr_check_previous(
+    previous,
+    players_basis,
+    pfr_basis
+  )
 
   reconciled <- .reconcile_ids(
-    fresh = fresh |> dplyr::select(gsis_id, id = pfr_id, method = pfr_match_method),
+    fresh = fresh |>
+      dplyr::select(gsis_id, id = pfr_id, method = pfr_match_method),
     previous = previous,
     keep_previous = mode == "reconcile",
     reserved = .manual_reserved_ids("pfr_id", players_basis)
@@ -106,10 +115,12 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   invisible(pfr_mapping)
 }
 
-.pfr_basis_load <- function(load_from = Sys.getenv("PLAYERS_PFR_BASE")){
+.pfr_basis_load <- function(load_from = Sys.getenv("PLAYERS_PFR_BASE")) {
   if (load_from == "") {
-    cli::cli_abort("No valid url provided in arg {.arg load_from}. \\
-                   Do you need to run {.run Sys.setenv(\"PLAYERS_PFR_BASE\")}?")
+    cli::cli_abort(
+      "No valid url provided in arg {.arg load_from}. \\
+                   Do you need to run {.run Sys.setenv(\"PLAYERS_PFR_BASE\")}?"
+    )
   }
   undercover_response <- load_from |>
     undercover::scrapeops_request(
@@ -126,7 +137,10 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   data.table::fread(text = text, showProgress = FALSE, header = FALSE) |>
     tibble::as_tibble() |>
     dplyr::select(
-      pfr_id = V1, full_name = V2, years = V3, is_active = V4
+      pfr_id = V1,
+      full_name = V2,
+      years = V3,
+      is_active = V4
     ) |>
     dplyr::mutate(
       dplyr::across(tidyselect::where(is.character), \(x) dplyr::na_if(x, "")),
@@ -147,11 +161,18 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
 }
 
 # Run all join steps on a basis table and return a one-to-one mapping.
-.pfr_match <- function(players_basis, pfr_basis,
-                       current_season = .current_season()) {
+.pfr_match <- function(
+  players_basis,
+  pfr_basis,
+  current_season = .current_season()
+) {
   players_basis |>
     dplyr::mutate(pfr_id = NA_character_, pfr_match_method = NA_character_) |>
-    .pfr_join(pfr_basis, by = "name_rookie_season", current_season = current_season) |>
+    .pfr_join(
+      pfr_basis,
+      by = "name_rookie_season",
+      current_season = current_season
+    ) |>
     .pfr_join(pfr_basis, by = "name", current_season = current_season) |>
     .pfr_join(pfr_basis, by = "first_last", current_season = current_season) |>
     remove_duplicated("pfr_id") |>
@@ -160,12 +181,13 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
     tibble::as_tibble()
 }
 
-.pfr_join <- function(players_basis,
-                      pfr_basis,
-                      by = c("name_rookie_season", "name", "first_last"),
-                      verbose = getOption("players_pfr_join.verbose", TRUE),
-                      current_season = .current_season()){
-
+.pfr_join <- function(
+  players_basis,
+  pfr_basis,
+  by = c("name_rookie_season", "name", "first_last"),
+  verbose = getOption("players_pfr_join.verbose", TRUE),
+  current_season = .current_season()
+) {
   by <- rlang::arg_match(by)
   if (!"pfr_match_method" %in% names(players_basis)) {
     players_basis$pfr_match_method <- NA_character_
@@ -176,7 +198,10 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   } else {
     players_basis$display_name
   }
-  players_basis$join_name <- nflreadr::clean_player_names(name_source, lowercase = TRUE)
+  players_basis$join_name <- nflreadr::clean_player_names(
+    name_source,
+    lowercase = TRUE
+  )
 
   # WE HAVE TO AVOID MATCHING IDs THAT HAVE BEEN MATCHED IN PREVIOUS JOINS
   # THAT'S WHY WE UPDATE PFR_BASIS HERE TO LIST ONLY UNMATCHED PFR_IDs
@@ -218,7 +243,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
     remove_duplicated("gsis_id") |>
     remove_duplicated("pfr_id")
 
-  if (isTRUE(verbose)){
+  if (isTRUE(verbose)) {
     cli::cli_alert_info(
       "The join by {.val {by}} resolved \\
       {cli::no(nrow(joined))}/{cli::no(nrow(pfr_candidates))} \\
@@ -232,7 +257,7 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   .pfr_fill_ids(players_basis, id_vec, method = by)
 }
 
-.pfr_fill_ids <- function(players_basis, id_vec, method = NA_character_){
+.pfr_fill_ids <- function(players_basis, id_vec, method = NA_character_) {
   if (!"pfr_match_method" %in% names(players_basis)) {
     players_basis$pfr_match_method <- NA_character_
   }
@@ -251,13 +276,15 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
 # because their PFR career reaches into 1974.
 # Unknown PFR seasons pass the check unless PFR flags the player as active but
 # the basis player is gone for years.
-.pfr_plausible <- function(rookie_season,
-                           last_season,
-                           pfr_rookie_season,
-                           pfr_latest_season,
-                           pfr_is_active,
-                           current_season,
-                           tolerance = 2L) {
+.pfr_plausible <- function(
+  rookie_season,
+  last_season,
+  pfr_rookie_season,
+  pfr_latest_season,
+  pfr_is_active,
+  current_season,
+  tolerance = 2L
+) {
   active <- pfr_is_active %in% 1L
   pfr_end <- dplyr::coalesce(
     pfr_latest_season,
@@ -265,7 +292,8 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   )
   overlap <- pfr_rookie_season <= last_season + tolerance &
     pfr_end >= rookie_season - tolerance
-  active_conflict <- active & !is.na(last_season) &
+  active_conflict <- active &
+    !is.na(last_season) &
     last_season < current_season - tolerance
 
   dplyr::if_else(
@@ -275,8 +303,12 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
   )
 }
 
-.pfr_check_previous <- function(previous, players_basis, pfr_basis,
-                                current_season = .current_season()) {
+.pfr_check_previous <- function(
+  previous,
+  players_basis,
+  pfr_basis,
+  current_season = .current_season()
+) {
   checked <- previous |>
     dplyr::left_join(
       players_basis |> dplyr::select(gsis_id, rookie_season, last_season),
@@ -295,8 +327,12 @@ players_pfr_release <- function(mode = .id_mode("PLAYERS_PFR_REBUILD"),
     ) |>
     dplyr::mutate(
       plausible = .pfr_plausible(
-        rookie_season, last_season, pfr_rookie_season,
-        pfr_latest_season, pfr_is_active, current_season
+        rookie_season,
+        last_season,
+        pfr_rookie_season,
+        pfr_latest_season,
+        pfr_is_active,
+        current_season
       )
     )
 
