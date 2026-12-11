@@ -92,8 +92,8 @@ fix_headshot_url <- function(data) {
 }
 
 upload_no_overwrites <- function(data, release = FALSE) {
-  if (!is.null(attr(data, "manual_overwrite"))) {
-    cli::cli_abort("Won't upload files with applied overwrites!")
+  if (!is.null(attr(data, "id_patches_applied"))) {
+    cli::cli_abort("Won't upload files with applied ID patches!")
   }
 
   if (isTRUE(release)) {

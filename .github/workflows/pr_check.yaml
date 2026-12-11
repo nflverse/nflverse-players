@@ -48,8 +48,13 @@ jobs:
           # the base branch provides the base version of the patch files
           fetch-depth: 0
 
+      # actions/checkout marks the repo as safe only temporarily. In the
+      # container, git refuses the repo (dubious ownership) without it, and
+      # pr_check.R can't read the patch files of the base branch.
       - name: Check data
-        run: Rscript build/pr_check.R
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          Rscript build/pr_check.R
         env:
           PLAYERS_BASE_REF: origin/${{ github.base_ref || 'master' }}
 

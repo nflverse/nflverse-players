@@ -106,7 +106,7 @@ players_build_dataset <- function(
     .join_draft(draft) |>
     dplyr::arrange(last_name, first_name, gsis_id) |>
     .convert_ids()
-  attr(players_full, "manual_overwrite") <- TRUE
+  attr(players_full, "id_patches_applied") <- TRUE
   attr(players_full, "players_patch_results") <- patch_results
 
   if (!isTRUE(check)) {

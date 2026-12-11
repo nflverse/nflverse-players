@@ -121,7 +121,12 @@ automatic source provides (a bulk import, without reasons). Both are read by
 Every patch has a result: applied, obsolete (the data has the value without
 the patch, so it can be deleted; never for ID removals), not fitting (another
 value doesn't have its `from` value anymore), or unknown key. The checks
-report them. See the [contribution guide](.github/CONTRIBUTING.md) for how to
+report them. An obsolete ID patch may only look obsolete because it reserves
+its ID in the matching, so deleting one needs a dry run.
+
+`players_full_no_overwrites` (tag `players_components`) is the full dataset
+before the ID patches. It contains the patches of other values, because they
+come with the basis. See the [contribution guide](.github/CONTRIBUTING.md) for how to
 add a patch.
 
 ## Checks before every release

@@ -40,6 +40,7 @@ test_that("players_patches() rejects malformed patch files", {
     read(patch_file(id_patch, "reason: a", "", id_patch, "reason: b", "to: x"))
     read(patch_file(id_patch, "reason: a", "source: b"))
     read(patch_file(id_patch))
+    read(patch_file(id_patch[-3], "to:", "reason: a"))
     read(patch_file(id_patch, "gsis_id: 00-0000001", "reason: a"))
     read(patch_file("esb_id: AAA00001", id_patch[-1], "reason: a"))
     read(patch_file(id_patch[1], "column: smart_id", "to: x", "reason: a"))

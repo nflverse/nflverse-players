@@ -124,7 +124,9 @@ players[players$display_name == "DJ Campbell", c("display_name", "esb_id", "gsis
 thousands of `nfl_id` and `pff_id` values (mostly of players who retired
 before 2016) that no automatic source provides. It came from a bulk import
 from dynastyprocess and has no reasons. Its rows work like ID patches. Don't
-add to it: new corrections go into the patch file, with a reason.
+add to it: new corrections go into the patch file, with a reason. To fix a
+wrong value of the crosswalk, delete its row and add a record to the patch
+file (a record and a row for the same player and column fail the check).
 
 ### Check your change
 
@@ -153,7 +155,10 @@ fail the check. These are warnings too:
 - a key that isn't in the data (yet): the patch does nothing until the player
   appears, then it applies automatically,
 - an obsolete patch: the data has the value without it, so the record can be
-  deleted (a patch that removes an ID is never obsolete),
+  deleted (a patch that removes an ID is never obsolete). An ID patch also
+  keeps its ID from being matched to another player, and the data check
+  doesn't run the matching. So we test deleting an ID patch with a dry run
+  before we merge it,
 - a patch of another value that doesn't fit: the value is neither `from` nor
   `to` anymore, so the patch isn't applied.
 

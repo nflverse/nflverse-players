@@ -515,7 +515,13 @@ players_check_markdown <- function(check) {
       sum(obsolete),
       paste(
         sum(obsolete),
-        "patches are obsolete (the data has their value without them)"
+        "patches are obsolete (the data has their value without them)",
+        if (any(obsolete & is_id)) {
+          paste(
+            "- before deleting an ID patch, run a dry run: it frees the",
+            "reserved ID for the matching"
+          )
+        }
       ),
       patches[obsolete, shown]
     ),

@@ -99,11 +99,14 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
 
 .read_players_patches <- function(file) {
   fields <- .patch_fields()
-  records <- read.dcf(file)
+  # read.dcf() accepts comment lines only since R 4.6.0
+  lines <- readLines(file)
+  lines <- lines[!startsWith(lines, "#")]
+  records <- read.dcf(textConnection(lines))
   # read.dcf() silently keeps only the last value of a repeated field. Every
   # field in the file must be one value of records. Lines that start with
   # whitespace continue a value.
-  n_fields <- sum(grepl("^[^[:space:]#]", readLines(file)))
+  n_fields <- sum(grepl("^[^[:space:]]", lines))
   if (n_fields != sum(!is.na(records))) {
     cli::cli_abort(
       "A record of the patch file has a field more than once. Is the empty \\
@@ -126,6 +129,8 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
     }
   }))
   patches[] <- lapply(patches, as.character)
+  # A field without value (e.g. `to:`) is missing
+  patches[] <- lapply(patches, \(x) dplyr::na_if(x, ""))
 
   missing <- is.na(patches$column) | is.na(patches$to) | is.na(patches$reason)
   .patch_abort(
@@ -138,7 +143,6 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
   has_from <- !is.na(patches$from)
   patches$from[patches$from %in% "NA"] <- NA_character_
   patches$to[patches$to %in% "NA"] <- NA_character_
-  patches$evidence[patches$evidence %in% ""] <- NA_character_
   patches$source <- rep("patch", nrow(patches))
 
   .check_patch_keys(patches, "patch file")
@@ -231,10 +235,11 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
 # and duplicates stand next to each other
 .check_patch_order <- function(patches, where) {
   key <- dplyr::coalesce(patches$esb_id, patches$gsis_id)
-  ord <- order(key, patches$column, method = "radix")
-  wrong <- ord != seq_along(ord)
-  if (any(wrong)) {
-    first <- patches[ord[which(wrong)[1]], ]
+  # position of every record in the sorted file
+  pos <- order(order(key, patches$column, method = "radix"))
+  wrong <- which(diff(pos) < 0)
+  if (length(wrong) > 0) {
+    first <- patches[wrong[1] + 1, ]
     cli::cli_abort(
       c(
         "The {where} must be sorted by key ({.field esb_id} or \\
@@ -351,10 +356,10 @@ overwrite_ids <- function() c("pff_id", "pfr_id", "otc_id", "espn_id", "nfl_id")
 .basis_patched <- function(patches = players_patches(), keep_results = FALSE) {
   basis <- players_download("basis")
   # The basis never contains ID patches. If it did, they would look obsolete.
-  if (!is.null(attr(basis, "manual_overwrite"))) {
+  if (!is.null(attr(basis, "id_patches_applied"))) {
     cli::cli_abort(
-      "Your basis data contains manual overwrites. This messes up the \\
-      complete logic. Please fix."
+      "The basis data contains ID patches. They must only be applied to the \\
+      full dataset."
     )
   }
   basis <- .apply_patches(basis, .value_patches(patches))

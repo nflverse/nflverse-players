@@ -17,6 +17,12 @@
       ! column, to, and reason are required.
       x In the patch file: "AAA000001 pfr_id".
     Code
+      read(patch_file(id_patch[-3], "to:", "reason: a"))
+    Condition
+      Error:
+      ! column, to, and reason are required.
+      x In the patch file: "AAA000001 pfr_id".
+    Code
       read(patch_file(id_patch, "gsis_id: 00-0000001", "reason: a"))
     Condition
       Error:

@@ -39,13 +39,23 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 base_ref <- Sys.getenv("PLAYERS_BASE_REF", "origin/master")
 git_show <- function(path) {
   file <- tempfile(fileext = paste0(".", tools::file_ext(path)))
+  err <- tempfile()
   status <- system2(
     "git",
     c("show", paste0(base_ref, ":", path)),
     stdout = file,
-    stderr = FALSE
+    stderr = err
   )
-  if (identical(status, 0L)) file
+  if (identical(status, 0L)) {
+    return(file)
+  }
+  # e.g. the file doesn't exist on the base branch, or git refuses the repo
+  # (safe.directory)
+  cli::cli_alert_warning(
+    "Can't read {.file {path}} of {.val {base_ref}}: \\
+    {paste(readLines(err), collapse = ' ')}"
+  )
+  NULL
 }
 
 base_dcf <- git_show("inst/players_patches.dcf")
