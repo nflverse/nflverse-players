@@ -10,12 +10,8 @@
 #   import from dynastyprocess, not hand-made fixes. Everything else goes into
 #   the patch file, with the commit that added the value as reason.
 #
-# build/pr_check.R sources this file with
-# `options(json_to_dcf.functions_only = TRUE)` to convert the base version of
-# the JSON while the base branch still has it.
-#
-# Run from the package root:
-#   Rscript data-raw/json_to_dcf.R
+# Ran once in #50, which also deleted the JSON. Kept as a record of the
+# migration: without the JSON, the script stops before it writes anything.
 
 json_to_patches <- function(json_file, basis) {
   json <- jsonlite::read_json(json_file, simplifyVector = TRUE) |>
@@ -172,7 +168,7 @@ write_id_crosswalk <- function(patches, file) {
   )
 }
 
-if (!isTRUE(getOption("json_to_dcf.functions_only"))) {
+if (file.exists("inst/players_manual_overwrite.json")) {
   pkgload::load_all(quiet = TRUE)
   basis <- players_download("basis", local_first = FALSE)
   no_overwrites <- players_download("no_overwrites", local_first = FALSE)

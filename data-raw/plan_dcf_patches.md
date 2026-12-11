@@ -1,6 +1,6 @@
 # Plan 2: DCF patches instead of the JSON overwrite file
 
-Status: step 0 merged (#49). Steps 1-9 in #50 (dry run clean, approved by Ben). After the merge: remove the JSON fallback of `build/pr_check.R`, then step 10. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
+Status: step 0 merged (#49). Steps 0-9 merged (#49, #50). JSON fallback of `build/pr_check.R` removed in a follow-up PR. Next: step 10. [Plan 1](plan_esb_key.md) is merged, so the file is converted once and keyed by `esb_id`.
 
 ## How to work on this plan
 
@@ -88,3 +88,4 @@ Three PRs: (1) step 0, (2) steps 1-7 and 9 with the migration and removal of the
   - `pr_check.R` reads the base files with `git show $PLAYERS_BASE_REF:...` (workflow sets `origin/<base>`). The JSON fallback (sources `data-raw/json_to_dcf.R`) is only needed until this PR is merged: remove it in a follow-up.
   - `data-raw/data_comparison_aj.R` still calls the removed functions (old one-off script, left as is).
 - 2026-12-11: #50 opened. Dry run: 0 added/changed/removed IDs. Review round (own review and Ben's): the reader drops `#` lines before `read.dcf()` (it accepts comments only since R 4.6.0; Ben checked the approach on R 4.4.2); empty fields count as missing; the ESPN release test needs the patched basis (no test failed before if the matching read the raw basis); `pr_check.yaml` sets `safe.directory` (before, `git show` failed in the container and the base files were never read in CI, also in #47-#49), and the JSON fallback then gave an empty patch effect in CI too; docs say deleting an obsolete ID patch needs a dry run (it frees the reserved ID); the attribute is `id_patches_applied`. Ben approved b3f3da3.
+- 2026-12-11: #50 merged. Follow-up PR removes the JSON fallback from `build/pr_check.R` (master has the patch files now); `data-raw/json_to_dcf.R` stays as a record and stops without the JSON.

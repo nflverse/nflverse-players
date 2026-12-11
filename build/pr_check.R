@@ -59,22 +59,10 @@ git_show <- function(path) {
 }
 
 base_dcf <- git_show("inst/players_patches.dcf")
-base_json <- if (is.null(base_dcf)) {
-  git_show("inst/players_manual_overwrite.json")
-}
 old_patches <- if (!is.null(base_dcf)) {
   nflverse.players::players_patches(
     base_dcf,
     git_show("inst/players_id_crosswalk.csv")
-  )
-} else if (!is.null(base_json)) {
-  # Only in the pull request that converts the manual overwrite JSON to the
-  # patch files (remove after it is merged)
-  options(json_to_dcf.functions_only = TRUE)
-  source(file.path("data-raw", "json_to_dcf.R"), local = TRUE)
-  json_to_patches(
-    base_json,
-    nflverse.players::players_download("basis", local_first = FALSE)
   )
 }
 patches <- nflverse.players::players_patches()
