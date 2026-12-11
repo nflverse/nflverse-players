@@ -10,7 +10,7 @@ Status: done. Tests prepared in #46, refactor in #47, rolled out on 2026-12-11 w
 
 - The key is derived, never stored: `.player_key(df) = coalesce(esb_id, gsis_id)`. Old releases can produce it too. The public output is unchanged: same columns, same `gsis_id` values, placeholders included.
 - `.translate_key()` handles the one remaining transition, a player without `esb_id` who gets one later. It replaces `.translate_placeholder_gsis()`.
-- PFR/ESPN matching, reconcile, the full dataset joins, the manual overwrite file, `players_check()` and `players_diff()` use the key. Released mappings now carry `esb_id` next to `gsis_id`. The manual JSON stays keyed by `gsis_id` and is translated on read. See "The player key" in [PIPELINE.md](../PIPELINE.md).
+- PFR/ESPN matching, reconcile, the full dataset joins, the manual overwrite file, `players_check()` and `players_diff()` use the key. Released mappings now carry `esb_id` next to `gsis_id`. The manual JSON stayed keyed by `gsis_id` and was translated on read, until Plan 2 replaced it with patch files keyed by `esb_id`. See "The player key" in [PIPELINE.md](../PIPELINE.md).
 - `players_check()` warns with `gsis_id_changes` when the `gsis_id` of a key changes. Manual entries for one player via placeholder and new `gsis_id` are a warning (the new `gsis_id` wins); the same `gsis_id` listed twice is an error.
 
 ## Assumptions to watch
@@ -20,5 +20,4 @@ Status: done. Tests prepared in #46, refactor in #47, rolled out on 2026-12-11 w
 ## Left open on purpose
 
 - Whether placeholder `gsis_id`s become `NA` in the release: a breaking decision of its own.
-- `players_manual_ids_clean()` still joins by `gsis_id`. It works, and Plan 2 replaces it.
 - nflfastR could use `esb_id` instead of recoding player IDs to `gsis_id` (nflverse/nflfastR#669).
