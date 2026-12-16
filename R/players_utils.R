@@ -7,6 +7,15 @@ strip_nflverse_attributes <- function(df) {
   df
 }
 
+# Attributes that the build attaches for checks and reports. They must never
+# be released: the check result holds subsets of the released data, so each
+# release would contain all previous check results (#55).
+strip_internal_attributes <- function(df) {
+  internal <- c("players_check", "players_patch_results", "id_patches_applied")
+  attributes(df)[intersect(internal, names(attributes(df)))] <- NULL
+  df
+}
+
 # Drops ALL rows of an ID that is listed more than once (an ambiguous ID can't
 # be trusted for any of the rows). Missing IDs (NA or "") are dropped as well.
 remove_duplicated <- function(df, id) {
@@ -246,6 +255,7 @@ players_dry_run <- function(code, dir = file.path("build", "dry_run")) {
   file_types = "rds",
   repo = "nflverse/nflverse-players"
 ) {
+  data <- strip_internal_attributes(data)
   dir <- .dry_run_dir()
   if (is.null(dir)) {
     return(.nflverse_save(
