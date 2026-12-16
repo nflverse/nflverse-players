@@ -182,8 +182,12 @@ players_check_markdown <- function(check) {
   )
 }
 
+# Keeps only the attributes of a plain tibble. Otherwise the rows in the check
+# result would carry attributes of `new` and `old`, e.g. the check result of
+# the released data (#55).
 .check_prepare <- function(df) {
   df <- tibble::as_tibble(df)
+  attributes(df) <- attributes(df)[c("names", "row.names", "class")]
   ids <- intersect(validate_ids(), names(df))
   df[ids] <- lapply(df[ids], as.character)
   df

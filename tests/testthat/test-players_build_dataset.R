@@ -87,6 +87,31 @@ test_that("players_build_dataset() releases patched values with matching draft d
   expect_true(file.exists(file.path(dir, "players", "players.rds")))
 })
 
+test_that("players_build_dataset() releases no attributes of checks and patches", {
+  components <- build_components()
+  components$full <- components$basis
+  attr(components$full, "players_check") <- "check of the previous release"
+  dir <- local_release_env(
+    components,
+    patches = new_patches(
+      esb_id = "ANT103822",
+      column = "birth_date",
+      from = "1990-05-05",
+      to = "1951-03-01"
+    )
+  )
+
+  out <- suppressMessages(players_build_dataset(release = TRUE))
+
+  plain <- c("names", "row.names", "class")
+  released <- read_dry_run(dir, "players", "players")
+  expect_setequal(names(attributes(released)), plain)
+  row_attrs <- lapply(attr(out, "players_check")$rows, \(r) {
+    names(attributes(r))
+  })
+  expect_in(unlist(row_attrs), plain)
+})
+
 test_that("players_build_dataset() releases nothing if a check fails", {
   components <- build_components()
   components$full <- components$basis
