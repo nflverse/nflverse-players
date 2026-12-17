@@ -46,7 +46,7 @@ pfr_release_source <- function() {
     # only an earlier run could match him (different first name)
     new_pfr_basis(
       pfr_id = "JoneRo00",
-      full_name = "Robert Jones",
+      full_name = "Roy Jones",
       rookie_season = 2010L,
       latest_season = 2012L
     )

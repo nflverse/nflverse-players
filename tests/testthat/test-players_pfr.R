@@ -74,7 +74,7 @@ test_that(".pfr_match() prefers name and rookie season", {
   )
   matched <- .pfr_match(basis, pfr_basis, current_season = 2026L)
   expect_equal(matched$gsis_id, "ANT103822")
-  expect_equal(matched$pfr_match_method, "name_rookie_season")
+  expect_equal(matched$pfr_match_method, "name_seasons")
 })
 
 test_that(".pfr_match() doesn't let an implausible namesake block the right match", {
@@ -125,6 +125,87 @@ test_that(".pfr_match() drops ambiguous matches", {
   )
   pfr_basis <- new_pfr_basis(rookie_season = 2011L, latest_season = 2015L)
   expect_equal(nrow(.pfr_match(basis, pfr_basis, current_season = 2026L)), 0)
+})
+
+test_that(".pfr_match() tells apart players of the same name by their seasons", {
+  quiet_joins()
+  basis <- dplyr::bind_rows(
+    new_basis(
+      gsis_id = "00-0001886",
+      display_name = "Chad Brown",
+      rookie_season = 1993L,
+      last_season = 1995L
+    ),
+    new_basis(
+      gsis_id = "00-0001887",
+      display_name = "Chad Brown",
+      rookie_season = 1993L,
+      last_season = 2007L
+    )
+  )
+  pfr_basis <- new_pfr_basis(
+    pfr_id = c("BrowCh04", "BrowCh20"),
+    full_name = "Chad Brown",
+    rookie_season = 1993L,
+    latest_season = c(2007L, 1995L)
+  )
+  matched <- .pfr_match(basis, pfr_basis, current_season = 2026L)
+  expect_equal(
+    rlang::set_names(matched$pfr_id, matched$gsis_id),
+    c("00-0001886" = "BrowCh20", "00-0001887" = "BrowCh04")
+  )
+  expect_all_equal(matched$pfr_match_method, "name_seasons")
+})
+
+test_that(".pfr_match() matches a nickname but not another first name", {
+  quiet_joins()
+  basis <- dplyr::bind_rows(
+    new_basis(
+      gsis_id = "00-0003390",
+      display_name = "Jim Covert",
+      first_name = "James",
+      last_name = "Covert",
+      rookie_season = 1983L,
+      last_season = 1991L
+    ),
+    new_basis(
+      gsis_id = "00-0037740",
+      display_name = "Jordan Williams",
+      first_name = "Jordan",
+      last_name = "Williams",
+      rookie_season = 2022L,
+      last_season = 2022L
+    )
+  )
+  pfr_basis <- new_pfr_basis(
+    pfr_id = c("CoveJi00", "WillJo16"),
+    full_name = c("Jimbo Covert", "Jonah Williams"),
+    rookie_season = c(1983L, 2021L),
+    latest_season = c(1990L, 2022L)
+  )
+  matched <- .pfr_match(basis, pfr_basis, current_season = 2026L)
+  expect_equal(matched$gsis_id, "00-0003390")
+  expect_equal(matched$pfr_id, "CoveJi00")
+  expect_equal(matched$pfr_match_method, "name_variant")
+})
+
+test_that(".pfr_first_names_compatible() accepts nicknames and initials", {
+  cases <- tibble::tribble(
+    ~a          , ~b         , ~expected ,
+    "dave"      , "david"    , TRUE      ,
+    "jim"       , "james"    , TRUE      ,
+    "irv"       , "irvin"    , TRUE      ,
+    "tj"        , "trevor"   , TRUE      ,
+    "johnathan" , "jonathan" , TRUE      ,
+    "jordan"    , "jonah"    , FALSE     ,
+    "josh"      , "jason"    , FALSE     ,
+    "cliff"     , "chris"    , FALSE     ,
+    "raghib"    , "rocket"   , FALSE
+  )
+  expect_equal(
+    .pfr_first_names_compatible(cases$a, cases$b),
+    cases$expected
+  )
 })
 
 test_that(".pfr_basis_parse() parses seasons", {

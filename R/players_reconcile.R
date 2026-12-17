@@ -28,6 +28,7 @@
 # without a recorded method.
 .match_strength <- function(method) {
   strong <- c(
+    "name_seasons",
     "name_rookie_season",
     "full_name_dob",
     "last_name_dob",

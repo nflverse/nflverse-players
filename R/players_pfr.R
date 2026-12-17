@@ -4,9 +4,13 @@
 #' (see [players_basis_release]) and tries to join as many PFR IDs as possible.
 #' Currently the function tries to join by
 #' \itemize{
+#'  \item{Name, rookie season and last season (tells apart players of the same
+#'  name and era)}
 #'  \item{Name and Rookie Season}
 #'  \item{Name}
 #'  \item{First, Last}
+#'  \item{Last name, a compatible first name (a nickname, e.g. Jim and James,
+#'  or initials) and a rookie season that differs by one season at most}
 #' }
 #' Joining is done in the order given and the function cleans the names prior
 #' to joins with [nflreadr::clean_player_names()]. Every candidate match must
@@ -176,11 +180,21 @@ players_pfr_release <- function(
     ) |>
     .pfr_join(
       pfr_basis,
+      by = "name_seasons",
+      current_season = current_season
+    ) |>
+    .pfr_join(
+      pfr_basis,
       by = "name_rookie_season",
       current_season = current_season
     ) |>
     .pfr_join(pfr_basis, by = "name", current_season = current_season) |>
     .pfr_join(pfr_basis, by = "first_last", current_season = current_season) |>
+    .pfr_join(
+      pfr_basis,
+      by = "name_variant",
+      current_season = current_season
+    ) |>
     remove_duplicated("pfr_id") |>
     dplyr::select(key, gsis_id, pfr_id, pfr_match_method) |>
     strip_nflverse_attributes() |>
@@ -190,7 +204,13 @@ players_pfr_release <- function(
 .pfr_join <- function(
   players_basis,
   pfr_basis,
-  by = c("name_rookie_season", "name", "first_last"),
+  by = c(
+    "name_seasons",
+    "name_rookie_season",
+    "name",
+    "first_last",
+    "name_variant"
+  ),
   verbose = getOption("players_pfr_join.verbose", TRUE),
   current_season = .current_season()
 ) {
@@ -208,6 +228,11 @@ players_pfr_release <- function(
     name_source,
     lowercase = TRUE
   )
+  # Name variants are joined by last name and compared by first name below
+  if (by == "name_variant") {
+    players_basis$join_name <- .pfr_last_word(players_basis$last_name)
+  }
+  first_names <- .pfr_basis_first_names(players_basis)
 
   # WE HAVE TO AVOID MATCHING IDs THAT HAVE BEEN MATCHED IN PREVIOUS JOINS
   # THAT'S WHY WE UPDATE PFR_BASIS HERE TO LIST ONLY UNMATCHED PFR_IDs
@@ -215,23 +240,36 @@ players_pfr_release <- function(
     dplyr::filter(!pfr_id %in% players_basis$pfr_id) |>
     dplyr::transmute(
       pfr_id,
-      join_name = nflreadr::clean_player_names(full_name, lowercase = TRUE),
+      join_name = if (by == "name_variant") {
+        .pfr_last_word(full_name)
+      } else {
+        nflreadr::clean_player_names(full_name, lowercase = TRUE)
+      },
+      pfr_first_name = .pfr_first_word(full_name),
       pfr_rookie_season = rookie_season,
       pfr_latest_season = latest_season,
       pfr_is_active = is_active
     )
 
   joined <- players_basis |>
+    dplyr::mutate(first_names = first_names) |>
     dplyr::filter(!is.na(key), is.na(pfr_id), !is.na(join_name)) |>
-    dplyr::select(join_name, key, rookie_season, last_season) |>
+    dplyr::select(join_name, first_names, key, rookie_season, last_season) |>
     dplyr::inner_join(
       pfr_candidates,
       by = "join_name",
       relationship = "many-to-many"
     ) |>
     dplyr::filter(
-      by != "name_rookie_season" |
-        dplyr::coalesce(rookie_season == pfr_rookie_season, FALSE)
+      .pfr_join_condition(
+        by = by,
+        rookie_season = rookie_season,
+        last_season = last_season,
+        pfr_rookie_season = pfr_rookie_season,
+        pfr_latest_season = pfr_latest_season,
+        first_names = first_names,
+        pfr_first_name = pfr_first_name
+      )
     ) |>
     # THE ERA CHECK HAS TO RUN BEFORE AMBIGUITY CHECKS. OTHERWISE AN IMPLAUSIBLE
     # NAMESAKE WOULD BLOCK THE CORRECT MATCH
@@ -247,7 +285,14 @@ players_pfr_release <- function(
     ) |>
     # A MATCH IS ONLY VALID IF IT IS UNIQUE IN BOTH DIRECTIONS
     remove_duplicated("key") |>
-    remove_duplicated("pfr_id")
+    remove_duplicated("pfr_id") |>
+    # A name variant also needs the same rookie season (give or take one). This
+    # runs after the ambiguity checks, so every plausible namesake still blocks
+    # the match.
+    dplyr::filter(
+      by != "name_variant" |
+        dplyr::coalesce(abs(rookie_season - pfr_rookie_season) <= 1L, FALSE)
+    )
 
   if (isTRUE(verbose)) {
     cli::cli_alert_info(
@@ -262,6 +307,150 @@ players_pfr_release <- function(
   players_basis$join_name <- NULL
   .pfr_fill_ids(players_basis, id_vec, method = by)
 }
+
+# Conditions of a join round besides the joined name
+.pfr_join_condition <- function(
+  by,
+  rookie_season,
+  last_season,
+  pfr_rookie_season,
+  pfr_latest_season,
+  first_names,
+  pfr_first_name
+) {
+  # PFR lists a single season without latest season
+  pfr_last <- dplyr::coalesce(pfr_latest_season, pfr_rookie_season)
+  out <- switch(
+    by,
+    name_seasons = rookie_season == pfr_rookie_season &
+      last_season == pfr_last,
+    name_rookie_season = rookie_season == pfr_rookie_season,
+    name_variant = purrr::map2_lgl(first_names, pfr_first_name, \(x, y) {
+      any(.pfr_first_names_compatible(x, y))
+    }),
+    rep(TRUE, length(rookie_season))
+  )
+  dplyr::coalesce(out, FALSE)
+}
+
+# Lowercase first word of each of a player's first names in the basis data
+# (display name, first name, and common first name if available)
+.pfr_basis_first_names <- function(players_basis) {
+  common <- players_basis[["common_first_name"]]
+  if (is.null(common)) {
+    common <- rep(NA_character_, nrow(players_basis))
+  }
+  purrr::pmap(
+    list(
+      .pfr_first_word(players_basis$display_name),
+      .pfr_first_word(players_basis$first_name),
+      .pfr_first_word(common)
+    ),
+    \(...) unique(stats::na.omit(c(...)))
+  )
+}
+
+.pfr_first_word <- function(x) {
+  x <- nflreadr::clean_player_names(x, lowercase = TRUE)
+  x <- gsub("[^a-z]", "", sub(" .*", "", x))
+  dplyr::if_else(is.na(x) | x == "", NA_character_, x)
+}
+
+.pfr_last_word <- function(x) {
+  x <- nflreadr::clean_player_names(x, lowercase = TRUE)
+  x <- sub(".* ", "", x)
+  dplyr::if_else(is.na(x) | x == "", NA_character_, x)
+}
+
+# Can two first names (lowercase letters only) belong to the same player?
+# Yes if they start alike (Dave, David), one is a nickname of the other (Jim,
+# James), one is initials with the same first letter (TJ, Trevor), or they
+# differ by one letter (Johnathan, Jonathan).
+.pfr_first_names_compatible <- function(a, b) {
+  canonical <- function(x) dplyr::coalesce(unname(.pfr_nicknames[x]), x)
+  initials <- function(x, y) nchar(x) == 2L & startsWith(y, substr(x, 1, 1))
+  out <- startsWith(a, substr(b, 1, 3)) |
+    startsWith(a, b) |
+    startsWith(b, a) |
+    canonical(a) == canonical(b) |
+    initials(a, b) |
+    initials(b, a) |
+    (nchar(a) >= 4L & nchar(b) >= 4L & .pfr_edit_distance(a, b) <= 1)
+  dplyr::coalesce(out, FALSE)
+}
+
+.pfr_edit_distance <- function(a, b) {
+  n <- max(length(a), length(b))
+  as.numeric(mapply(utils::adist, rep_len(a, n), rep_len(b, n)))
+}
+
+# Nicknames and the first name they are short for
+.pfr_nicknames <- c(
+  al = "albert",
+  alex = "alexander",
+  andy = "andrew",
+  ben = "benjamin",
+  bill = "william",
+  billy = "william",
+  bob = "robert",
+  bobby = "robert",
+  charlie = "charles",
+  chris = "christopher",
+  chuck = "charles",
+  dan = "daniel",
+  danny = "daniel",
+  dave = "david",
+  dick = "richard",
+  don = "donald",
+  drew = "andrew",
+  eddie = "edwin",
+  fred = "frederick",
+  gene = "eugene",
+  greg = "gregory",
+  hank = "henry",
+  jake = "jacob",
+  jamie = "james",
+  jeff = "jeffrey",
+  jerry = "gerald",
+  jim = "james",
+  jimmy = "james",
+  joe = "joseph",
+  john = "jonathan",
+  jon = "jonathan",
+  josh = "joshua",
+  ken = "kenneth",
+  kenny = "kenneth",
+  larry = "lawrence",
+  matt = "matthew",
+  mick = "michael",
+  mike = "michael",
+  nate = "nathan",
+  nick = "nicholas",
+  pat = "patrick",
+  pete = "peter",
+  phil = "philip",
+  ray = "raymond",
+  rich = "richard",
+  rick = "richard",
+  ricky = "richard",
+  rob = "robert",
+  ron = "ronald",
+  ronnie = "ronald",
+  sam = "samuel",
+  sid = "sidney",
+  steve = "steven",
+  stevie = "steven",
+  ted = "theodore",
+  teddy = "theodore",
+  tim = "timothy",
+  tom = "thomas",
+  tommy = "thomas",
+  tony = "anthony",
+  walt = "walter",
+  will = "william",
+  zac = "zachary",
+  zach = "zachary"
+)
 
 .pfr_fill_ids <- function(players_basis, id_vec, method = NA_character_) {
   if (!"pfr_match_method" %in% names(players_basis)) {

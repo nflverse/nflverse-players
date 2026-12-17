@@ -9,6 +9,18 @@ to: 3929828
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
+esb_id: ALJ059326
+column: pfr_id
+to: AbduKa00
+reason: PFR lists him as Karim Abdul-Jabbar: UCLA running back, drafted by Miami in 1996 (round 3), 1996-2000. The NFL rosters have Abdul-Karim al-Jabbar (UCLA) (#57)
+evidence: https://www.pro-football-reference.com/players/A/AbduKa00.htm
+
+esb_id: ANT116036
+column: pfr_id
+to: AnthTy00
+reason: PFR lists him as Tyrone Anthony: North Carolina running back, drafted by New Orleans in 1984 (round 3), 1984-1985. The NFL rosters have Edward Anthony (North Carolina, New Orleans) (#57)
+evidence: https://www.pro-football-reference.com/players/A/AnthTy00.htm
+
 esb_id: ATO237308
 column: pfr_id
 to: AtogO.20
@@ -68,6 +80,12 @@ to: BrewMi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: BRI144862
+column: pfr_id
+to: BrigGr20
+reason: PFR lists him as Greg Briggs: Texas Southern defensive back, drafted by Dallas in 1992 (round 5). The NFL rosters have Gregg Briggs (Texas Southern) (#57)
+evidence: https://www.pro-football-reference.com/players/B/BrigGr20.htm
+
 esb_id: BRO000003
 column: pfr_id
 to: BrowAa01
@@ -80,10 +98,22 @@ to: NA
 reason: migrated from players_manual_overwrite.json, added in f1488d5: fix duplicated espn ids
 evidence: https://github.com/nflverse/nflverse-players/commit/f1488d5
 
+esb_id: BRO286907
+column: pfr_id
+to: BrowCa02
+reason: Ohio State cornerback, 2023 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/B/BrowCa02.htm
+
 esb_id: BRO287602
 column: pfr_id
 to: BrowCa01
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
+
+esb_id: BRO340593
+column: pfr_id
+to: BrowCh07
+reason: Notre Dame receiver, 2016 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/B/BrowCh07.htm
 
 esb_id: BRO341343
 column: pfr_id
@@ -178,6 +208,12 @@ to: 3789
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: COL610113
+column: pfr_id
+to: CollJa20
+reason: PFR lists him as Javier Collins: defensive tackle, 2002-2003, traded from Dallas to Carolina in 2004. The NFL rosters have Javiar Collins (Northwestern, 2001-2004) (#57)
+evidence: https://www.pro-football-reference.com/players/C/CollJa20.htm
+
 esb_id: CUD181942
 column: pfr_id
 to: CudjYa00
@@ -196,6 +232,12 @@ to: DaviCh02
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: DAV768844
+column: pfr_id
+to: DaviTi00
+reason: Central Michigan receiver, 2015 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/D/DaviTi00.htm
+
 esb_id: DIE682921
 column: pfr_id
 to: DietEv00
@@ -213,6 +255,12 @@ column: pfr_id
 to: DucaVl20
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: EDW329231
+column: pfr_id
+to: EdwaDo01
+reason: Michigan running back, 2025 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/E/EdwaDo01.htm
 
 esb_id: EDW571443
 column: pfr_id
@@ -237,6 +285,11 @@ column: pfr_id
 to: FortJo01
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
+esb_id: FOX715299
+column: otc_id
+to: 12207
+reason: OverTheCap lists him (North Carolina, Raiders) with 57656 instead of his GSIS ID, so the join by gsis_id misses him (#57)
+
 esb_id: FUL498348
 column: espn_id
 to: NA
@@ -249,6 +302,18 @@ from: 2000-08-31
 to: 2001-08-31
 reason: the NFL rosters have 2000-08-31 in 2022-2024 and 2001-08-31 since 2025, basis takes the most common date of all roster rows and the 3:3 tie goes to the older date. He clarified in 2026 that he was born in 2001 (CBS Sports, theScore); Wikipedia and ESPN have 2001-08-31 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
+
+esb_id: GEN526526
+column: pfr_id
+to: GentEr01
+reason: USC linebacker, 2026 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/G/GentEr01.htm
+
+esb_id: GIL404064
+column: pfr_id
+to: GillSc20
+reason: PFR lists him as Scoop Gillespie: William Jewell running back, drafted by Pittsburgh in 1984 (round 12). The NFL rosters have Fernandars Gillespie (William Jewell, Pittsburgh 1984) (#57)
+evidence: https://www.pro-football-reference.com/players/G/GillSc20.htm
 
 esb_id: GIV226674
 column: pfr_id
@@ -292,6 +357,12 @@ to: GrifRy01
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: GRI339768
+column: pfr_id
+to: GrifSt22
+reason: Purdue receiver, drafted by Atlanta in 1986 (round 12). A namesake (Clemson running back) was on Atlanta's 1987 roster too, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/G/GrifSt22.htm
+
 esb_id: GUN666191
 column: pfr_id
 to: GuntJe01
@@ -315,6 +386,12 @@ column: pfr_id
 to: HarrMi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: HAR575795
+column: pfr_id
+to: HarrBr99
+reason: PFR's Brandon Harrison is the Stanford safety Houston drafted in 2007 (round 5), like this player. A namesake (Michigan DB, 2009) blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/H/HarrBr99.htm
 
 esb_id: HAR750873
 column: pfr_id
@@ -363,6 +440,18 @@ to: HughMi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: IFE059326
+column: pfr_id
+to: IfeaIs20
+reason: PFR lists him as Israel Ifeanyi: USC defensive end, drafted by San Francisco in 1996 (round 2). The NFL rosters have Israel Ifeanyichukwu (USC) (#57)
+evidence: https://www.pro-football-reference.com/players/I/IfeaIs20.htm
+
+esb_id: ISM070576
+column: pfr_id
+to: IsmaRa00
+reason: PFR lists him as Rocket Ismail: Notre Dame receiver, drafted by the Raiders in 1991 (round 4), 1993-2001. The NFL rosters have Raghib Ismail (Notre Dame) (#57)
+evidence: https://www.pro-football-reference.com/players/I/IsmaRa00.htm
+
 esb_id: JAC120072
 column: pfr_id
 to: JackDa01
@@ -403,6 +492,18 @@ to: JohnGa02
 reason: migrated from players_manual_overwrite.json, added in 83ade1f: Assign JohnGa02 to Gary Johnson (Texas LB, 2019)
 evidence: https://github.com/nflverse/nflverse-players/commit/83ade1f
 
+esb_id: JOH000025
+column: pfr_id
+to: JohnAn05
+reason: Buffalo receiver, 2019 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnAn05.htm
+
+esb_id: JOH057904
+column: pfr_id
+to: JohnAn06
+reason: Virginia cornerback, 2023 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnAn06.htm
+
 esb_id: JOH061319
 column: pfr_id
 to: JohnAn03
@@ -426,11 +527,29 @@ column: pfr_id
 to: JohnDe25
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
+esb_id: JOH205572
+column: pfr_id
+to: JohnDo99
+reason: PFR lists him as DJ Johnson: Jackson State cornerback (2009 combine), 2009-2012 (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnDo99.htm
+
 esb_id: JOH254992
 column: pfr_id
 to: NA
 reason: migrated from players_manual_overwrite.json, added in 97134d3: Reconcile ID mappings, add plausibility checks and dry-run mode
 evidence: https://github.com/nflverse/nflverse-players/commit/97134d3
+
+esb_id: JOH341659
+column: pfr_id
+to: JohnJe01
+reason: Oregon running back (2009 combine). PFR has two pages of that name and records only his 2011 season, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnJe01.htm
+
+esb_id: JOH398673
+column: pfr_id
+to: JohnJo13
+reason: Tulsa receiver, 2022 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnJo13.htm
 
 esb_id: JOH673533
 column: espn_id
@@ -449,17 +568,41 @@ to: JohnAn08
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: JON162778
+column: pfr_id
+to: JoneCh01
+reason: Miami receiver, drafted by Philadelphia in 1995 (round 3). The NFL rosters have Chris T. Jones (Miami) (#57)
+evidence: https://www.pro-football-reference.com/players/J/JoneCh01.htm
+
+esb_id: JON263739
+column: pfr_id
+to: JoneTy02
+reason: NC State guard, 2019 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/J/JoneTy02.htm
+
 esb_id: JON346774
 column: pfr_id
 to: JoneGr02
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: JON626348
+column: pfr_id
+to: JoneMi23
+reason: NC State defensive lineman, drafted by Phoenix in 1991 (round 2), 1991-1999. A namesake (Missouri linebacker, 1991-2002) blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/J/JoneMi23.htm
+
 esb_id: KLE428040
 column: pfr_id
 to: KleiJi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: LAC692799
+column: pfr_id
+to: LacyCa01
+reason: Louisville receiver, 2026 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/L/LacyCa01.htm
 
 esb_id: LEF333270
 column: pfr_id
@@ -560,6 +703,12 @@ to: MeadNa00
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
+esb_id: MOO465004
+column: pfr_id
+to: MoorMi20
+reason: PFR lists him as Michael Moore: Troy guard, drafted by Washington in 2000 (round 4), 2000-2004. The NFL rosters have Mookie Moore (Troy) (#57)
+evidence: https://www.pro-football-reference.com/players/M/MoorMi20.htm
+
 esb_id: MOO724260
 column: pfr_id
 to: MoorTr02
@@ -583,6 +732,12 @@ column: pfr_id
 to: NattMi20
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: NDU344714
+column: pfr_id
+to: NdukCh99
+reason: PFR lists him as Nedu Ndukwe: Notre Dame safety, drafted by Cincinnati in 2007 (round 7), 2007-2011 (#57)
+evidence: https://www.pro-football-reference.com/players/N/NdukCh99.htm
 
 esb_id: OKO547723
 column: pfr_id
@@ -637,11 +792,34 @@ to: 2961162
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
+esb_id: RIC389324
+column: pfr_id
+to: RichAn02
+reason: Tennessee tackle, 2014 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/R/RichAn02.htm
+
+esb_id: RIL482223
+column: otc_id
+to: 12114
+reason: OverTheCap lists him (Florida A&M, Jets) with 57431 instead of his GSIS ID, so the join by gsis_id misses him (#57)
+
+esb_id: ROB202343
+column: pfr_id
+to: RobeJa05
+reason: Alabama guard, 2026 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/R/RobeJa05.htm
+
 esb_id: ROB710202
 column: pfr_id
 to: RobiTr02
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: ROS273961
+column: pfr_id
+to: RoseMi00
+reason: Iowa State linebacker, 2022 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/R/RoseMi00.htm
 
 esb_id: ROU266938
 column: pfr_id
@@ -721,6 +899,12 @@ to: SmitCh04
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: SOR419281
+column: pfr_id
+to: SoreXa01
+reason: Arkansas linebacker, 2026 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/S/SoreXa01.htm
+
 esb_id: SOW088536
 column: pfr_id
 to: SowaR.00
@@ -732,6 +916,18 @@ column: pfr_id
 to: SpriMa20
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: STE759759
+column: pfr_id
+to: StewJa20
+reason: Miami running back, drafted by Minnesota in 1995 (round 5). A namesake (Tennessee running back) of the same draft class blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/S/StewJa20.htm
+
+esb_id: STE762118
+column: pfr_id
+to: StewJa00
+reason: Tennessee running back, drafted by Jacksonville in 1995 (round 1). A namesake (Miami running back) of the same draft class blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/S/StewJa00.htm
 
 esb_id: STE769912
 column: pfr_id
@@ -749,6 +945,12 @@ column: pfr_id
 to: SwanDa01
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: TAY004236
+column: pfr_id
+to: TaylAa20
+reason: Notre Dame guard, drafted by Green Bay in 1994 (round 1). A namesake (Nebraska guard, 1998) blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/T/TaylAa20.htm
 
 esb_id: TAY006932
 column: pfr_id
@@ -830,6 +1032,17 @@ column: pfr_id
 to: WhitKe00
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
+esb_id: WHI315683
+column: pfr_id
+to: WhitKe01
+reason: TCU cornerback, 2015 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/W/WhitKe01.htm
+
+esb_id: WHI646826
+column: otc_id
+to: 11957
+reason: OverTheCap lists him (Western Carolina, Jaguars, Bills) with 57681 instead of his GSIS ID, so the join by gsis_id misses him (#57)
+
 esb_id: WIL000003
 column: pfr_id
 to: WillBr95
@@ -840,6 +1053,12 @@ esb_id: WIL000004
 column: pfr_id
 to: WillRy00
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
+
+esb_id: WIL036341
+column: pfr_id
+to: WillJa08
+reason: Washington State running back, 2019 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/W/WillJa08.htm
 
 esb_id: WIL132676
 column: pfr_id
@@ -870,6 +1089,12 @@ to: NA
 reason: migrated from players_manual_overwrite.json, added in f1488d5: fix duplicated espn ids
 evidence: https://github.com/nflverse/nflverse-players/commit/f1488d5
 
+esb_id: WIL332388
+column: pfr_id
+to: WillJa24
+reason: Mississippi State linebacker, drafted by New Orleans in 1990 (round 6), 1990-1999. Namesakes of the same era block the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/W/WillJa24.htm
+
 esb_id: WIL343870
 column: pfr_id
 to: WillNi00
@@ -881,6 +1106,18 @@ column: pfr_id
 to: WillJo16
 reason: migrated from players_manual_overwrite.json, added in cb6a20e: fix(players): correct six PFR crosswalks
 evidence: https://github.com/nflverse/nflverse-players/commit/cb6a20e
+
+esb_id: WIL407427
+column: pfr_id
+to: WillKe23
+reason: UCLA running back, drafted by Denver in 1993 (round 5). A namesake (Miami receiver) of the same draft class blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/W/WillKe23.htm
+
+esb_id: WIL414375
+column: pfr_id
+to: WillKe00
+reason: Miami receiver, drafted by Dallas in 1993 (round 2), 1993-2000. A namesake (UCLA running back) of the same draft class blocks the automatic match (#57)
+evidence: https://www.pro-football-reference.com/players/W/WillKe00.htm
 
 esb_id: WIL456378
 column: pfr_id
@@ -909,6 +1146,12 @@ column: pfr_id
 to: WrigTi01
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: YOU114746
+column: pfr_id
+to: YounAv01
+reason: Auburn tackle, 2016 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
+evidence: https://www.pro-football-reference.com/players/Y/YounAv01.htm
 
 esb_id: YOU126665
 column: pfr_id

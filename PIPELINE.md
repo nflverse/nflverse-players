@@ -73,7 +73,11 @@ Matching by name is risky: there are many players with the same name. Each
 match goes through two steps.
 
 **Find candidates.** Players are joined in several rounds, from strict to
-loose. PFR: name and rookie season, then name, then first and last name.
+loose. PFR: name and all seasons (tells apart players of the same name and
+era), name and rookie season, then name, then first and last name, and
+finally name variants: the same last name, a compatible first name (a
+nickname such as Jim for James, or initials) and a rookie season that differs
+by one season at most.
 ESPN: name and birth date (full, last, or first name), then name and jersey
 number or weight, and finally name only.
 A candidate must be **plausible**: the player's seasons must overlap with the

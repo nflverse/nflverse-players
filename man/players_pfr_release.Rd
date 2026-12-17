@@ -33,9 +33,13 @@ This function loads PFR player IDs and the players basis dataset
 (see \link{players_basis_release}) and tries to join as many PFR IDs as possible.
 Currently the function tries to join by
 \itemize{
+\item{Name, rookie season and last season (tells apart players of the same
+name and era)}
 \item{Name and Rookie Season}
 \item{Name}
 \item{First, Last}
+\item{Last name, a compatible first name (a nickname, e.g. Jim and James,
+or initials) and a rookie season that differs by one season at most}
 }
 Joining is done in the order given and the function cleans the names prior
 to joins with \code{\link[nflreadr:clean_player_names]{nflreadr::clean_player_names()}}. Every candidate match must
