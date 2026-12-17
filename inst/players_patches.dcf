@@ -21,11 +21,23 @@ to: AnthTy00
 reason: PFR lists him as Tyrone Anthony: North Carolina running back, drafted by New Orleans in 1984 (round 3), 1984-1985. The NFL rosters have Edward Anthony (North Carolina, New Orleans) (#57)
 evidence: https://www.pro-football-reference.com/players/A/AnthTy00.htm
 
+esb_id: ASA591338
+column: pfr_id
+to: AsanEu02
+reason: PFR has three pages for him (AsanEu00, AsanEu01, AsanEu02), apparently for college, the combine and the NFL. AsanEu02 is the NFL page (marked active); the combine data links AsanEu01 (#57)
+evidence: https://www.pro-football-reference.com/players/A/AsanEu02.htm
+
 esb_id: BAI173035
 column: espn_id
 to: NA
 reason: migrated from players_manual_overwrite.json, added in 149e185: Fix Mike Washington and David Bailey (2026 editions) and clean manual ids
 evidence: https://github.com/nflverse/nflverse-players/commit/149e185
+
+esb_id: BAR790624
+column: pfr_id
+to: BartLa02
+reason: PFR has three pages for him (BartLa00, BartLa01, BartLa02), apparently for college, the combine and the NFL. BartLa02 is the NFL page (marked active); the combine data links BartLa01 (#57)
+evidence: https://www.pro-football-reference.com/players/B/BartLa02.htm
 
 esb_id: BEE063507
 column: otc_id
@@ -357,9 +369,9 @@ evidence: https://www.pro-football-reference.com/players/J/JohnAn05.htm
 
 esb_id: JOH057904
 column: pfr_id
-to: JohnAn06
-reason: Virginia cornerback, 2023 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
-evidence: https://www.pro-football-reference.com/players/J/JohnAn06.htm
+to: JohnAn09
+reason: Virginia cornerback (2023 combine). PFR has several pages of that name without seasons, so the matching can't decide. JohnAn09 is his NFL page; the combine data links JohnAn06, apparently his combine page (#57)
+evidence: https://www.pro-football-reference.com/players/J/JohnAn09.htm
 
 esb_id: JOH061319
 column: pfr_id
