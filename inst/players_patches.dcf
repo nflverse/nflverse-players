@@ -21,29 +21,11 @@ to: AnthTy00
 reason: PFR lists him as Tyrone Anthony: North Carolina running back, drafted by New Orleans in 1984 (round 3), 1984-1985. The NFL rosters have Edward Anthony (North Carolina, New Orleans) (#57)
 evidence: https://www.pro-football-reference.com/players/A/AnthTy00.htm
 
-esb_id: ATO237308
-column: pfr_id
-to: AtogO.20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: BAI173035
 column: espn_id
 to: NA
 reason: migrated from players_manual_overwrite.json, added in 149e185: Fix Mike Washington and David Bailey (2026 editions) and clean manual ids
 evidence: https://github.com/nflverse/nflverse-players/commit/149e185
-
-esb_id: BAR722167
-column: pfr_id
-to: BartRo20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: BEA648028
-column: pfr_id
-to: BeatWi20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: BEE063507
 column: otc_id
@@ -73,12 +55,6 @@ column: pfr_id
 to: BraiPa01
 reason: migrated from players_manual_overwrite.json, added in 8547903: Add gsis<>pfr mappings for 23 players of the 2026 draft class
 evidence: https://github.com/nflverse/nflverse-players/commit/8547903
-
-esb_id: BRE769613
-column: pfr_id
-to: BrewMi00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: BRI144862
 column: pfr_id
@@ -115,12 +91,6 @@ to: BrowCh07
 reason: Notre Dame receiver, 2016 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
 evidence: https://www.pro-football-reference.com/players/B/BrowCh07.htm
 
-esb_id: BRO341343
-column: pfr_id
-to: BrowCh03
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: BRO356787
 column: pfr_id
 to: BrowCo96
@@ -132,23 +102,6 @@ column: pfr_id
 to: BrowRo02
 reason: migrated from players_manual_overwrite.json, added in cb6a20e: fix(players): correct six PFR crosswalks
 evidence: https://github.com/nflverse/nflverse-players/commit/cb6a20e
-
-esb_id: BRO690310
-column: pfr_id
-to: BrowSp00
-reason: migrated from players_manual_overwrite.json, added in 6a53d4c: add spencer brown pfr_id
-evidence: https://github.com/nflverse/nflverse-players/commit/6a53d4c
-
-esb_id: BRO690603
-column: pfr_id
-to: BrowSp01
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: BRY311774
-column: pfr_id
-to: BryaC.00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: BUR084745
 column: espn_id
@@ -172,12 +125,6 @@ esb_id: CAR716520
 column: pfr_id
 to: CartMi03
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: CAR716611
-column: pfr_id
-to: CartNa00
-reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
-evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
 esb_id: CAR748191
 column: pfr_id
@@ -214,21 +161,9 @@ to: CollJa20
 reason: PFR lists him as Javier Collins: defensive tackle, 2002-2003, traded from Dallas to Carolina in 2004. The NFL rosters have Javiar Collins (Northwestern, 2001-2004) (#57)
 evidence: https://www.pro-football-reference.com/players/C/CollJa20.htm
 
-esb_id: CUD181942
-column: pfr_id
-to: CudjYa00
-reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
-evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
-
 esb_id: DAV164136
 column: pfr_id
 to: DaviAu00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: DAV233437
-column: pfr_id
-to: DaviCh02
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
@@ -244,29 +179,11 @@ to: DietEv00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: DIL042593
-column: pfr_id
-to: DileZa99
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: DUC019774
-column: pfr_id
-to: DucaVl20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: EDW329231
 column: pfr_id
 to: EdwaDo01
 reason: Michigan running back, 2025 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
 evidence: https://www.pro-football-reference.com/players/E/EdwaDo01.htm
-
-esb_id: EDW571443
-column: pfr_id
-to: EdwaLa01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: EKI771256
 column: pfr_id
@@ -315,12 +232,6 @@ to: GillSc20
 reason: PFR lists him as Scoop Gillespie: William Jewell running back, drafted by Pittsburgh in 1984 (round 12). The NFL rosters have Fernandars Gillespie (William Jewell, Pittsburgh 1984) (#57)
 evidence: https://www.pro-football-reference.com/players/G/GillSc20.htm
 
-esb_id: GIV226674
-column: pfr_id
-to: GiveCh00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: GRA199869
 column: birth_date
 from: 2000-01-11
@@ -332,18 +243,6 @@ esb_id: GRA263708
 column: pfr_id
 to: GrahT.00
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: GRI283140
-column: pfr_id
-to: GrifRo01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: GRI291796
-column: pfr_id
-to: GrifRo03
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: GRI293499
 column: pfr_id
@@ -375,35 +274,11 @@ to: HammJe01
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: HAR488390
-column: pfr_id
-to: HarrMi01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: HAR492318
-column: pfr_id
-to: HarrMi00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: HAR575795
 column: pfr_id
 to: HarrBr99
 reason: PFR's Brandon Harrison is the Stanford safety Houston drafted in 2007 (round 5), like this player. A namesake (Michigan DB, 2009) blocks the automatic match (#57)
 evidence: https://www.pro-football-reference.com/players/H/HarrBr99.htm
-
-esb_id: HAR750873
-column: pfr_id
-to: HartEd20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: HAW351191
-column: pfr_id
-to: HawkMi21
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: HEN046638
 column: pfr_id
@@ -427,18 +302,6 @@ esb_id: HOD477185
 column: pfr_id
 to: HodgBu00
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: HOD513203
-column: pfr_id
-to: HodgTr00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: HUG542324
-column: pfr_id
-to: HughMi00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: IFE059326
 column: pfr_id
@@ -469,12 +332,6 @@ column: espn_id
 to: NA
 reason: migrated from players_manual_overwrite.json, added in f1488d5: fix duplicated espn ids
 evidence: https://github.com/nflverse/nflverse-players/commit/f1488d5
-
-esb_id: JEF266043
-column: pfr_id
-to: JeffJo20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: JOH000001
 column: pfr_id
@@ -522,11 +379,6 @@ to: JohnCh26
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: JOH202085
-column: pfr_id
-to: JohnDe25
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: JOH205572
 column: pfr_id
 to: JohnDo99
@@ -557,11 +409,6 @@ to: 11458
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
-esb_id: JOH673533
-column: pfr_id
-to: JohnSt00
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: JOH789936
 column: pfr_id
 to: JohnAn08
@@ -580,23 +427,11 @@ to: JoneTy02
 reason: NC State guard, 2019 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
 evidence: https://www.pro-football-reference.com/players/J/JoneTy02.htm
 
-esb_id: JON346774
-column: pfr_id
-to: JoneGr02
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: JON626348
 column: pfr_id
 to: JoneMi23
 reason: NC State defensive lineman, drafted by Phoenix in 1991 (round 2), 1991-1999. A namesake (Missouri linebacker, 1991-2002) blocks the automatic match (#57)
 evidence: https://www.pro-football-reference.com/players/J/JoneMi23.htm
-
-esb_id: KLE428040
-column: pfr_id
-to: KleiJi00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: LAC692799
 column: pfr_id
@@ -622,28 +457,12 @@ to: LiedMi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: LIN669318
-column: pfr_id
-to: LinkJe20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: LOG824407
 column: birth_date
 from: 2002-07-13
 to: 2001-07-13
 reason: the NFL rosters have 2002-07-13 in 2024 and 2001-07-13 since 2025, basis takes the most common date of all roster rows and the 2:2 tie goes to the older date. Wikipedia, Wikidata and ESPN have 2001-07-13 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
-
-esb_id: LON209927
-column: pfr_id
-to: LongDa04
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: LON211243
-column: pfr_id
-to: LongDa02
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
 esb_id: LOV553573
 column: pfr_id
@@ -662,23 +481,11 @@ to: NA
 reason: migrated from players_manual_overwrite.json, added in f1488d5: fix duplicated espn ids
 evidence: https://github.com/nflverse/nflverse-players/commit/f1488d5
 
-esb_id: MCA385008
-column: pfr_id
-to: McAfPa44
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: MCC626652
 column: pff_id
 to: 2280
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
-
-esb_id: MCC673891
-column: pfr_id
-to: McCrRo00
-reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
-evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
 esb_id: MCC732916
 column: pfr_id
@@ -697,12 +504,6 @@ to: McGoCo00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: MEA313455
-column: pfr_id
-to: MeadNa00
-reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
-evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
-
 esb_id: MOO465004
 column: pfr_id
 to: MoorMi20
@@ -714,24 +515,6 @@ column: pfr_id
 to: MoorTr02
 reason: migrated from players_manual_overwrite.json, added in 8547903: Add gsis<>pfr mappings for 23 players of the 2026 draft class
 evidence: https://github.com/nflverse/nflverse-players/commit/8547903
-
-esb_id: MOR166792
-column: pfr_id
-to: MorgJo01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: NAL088990
-column: pfr_id
-to: NalbJo00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: NAT612435
-column: pfr_id
-to: NattMi20
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: NDU344714
 column: pfr_id
@@ -745,38 +528,15 @@ to: OkoyCJ00
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: ONU207645
-column: pfr_id
-to: OnujJo00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: PAR061324
-column: pfr_id
-to: ParhDy00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: PAR419471
 column: pfr_id
 to: ParkSt00
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: PAS068486
-column: pfr_id
-to: PascJo00
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: PAU534319
 column: pfr_id
 to: PaulCh01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: PER792412
-column: pfr_id
-to: PerrRa21
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
@@ -840,50 +600,15 @@ to: 2002-11-23
 reason: the NFL rosters have 2001-11-23 in 2025 and 2002-11-23 in 2026, basis takes the most common date of all roster rows and the 1:1 tie goes to the older date. Wikipedia, Wikidata and ESPN have 2002-11-23 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
-esb_id: SCH464013
-column: pfr_id
-to: SchoNi99
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: SCH685187
-column: pfr_id
-to: SchuJa00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: SHE468281
-column: pfr_id
-to: ShenJo00
-reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
-evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
-
 esb_id: SIM678924
 column: pfr_id
 to: SimsDa01
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: SMI029398
-column: pfr_id
-to: SmitAl02
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: SMI031126
-column: pfr_id
-to: SmitAl03
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: SMI142305
 column: pfr_id
 to: NA
-reason: migrated from players_manual_overwrite.json, added in 97134d3: Reconcile ID mappings, add plausibility checks and dry-run mode
-evidence: https://github.com/nflverse/nflverse-players/commit/97134d3
-
-esb_id: SMI143477
-column: pfr_id
-to: SmitCh06
 reason: migrated from players_manual_overwrite.json, added in 97134d3: Reconcile ID mappings, add plausibility checks and dry-run mode
 evidence: https://github.com/nflverse/nflverse-players/commit/97134d3
 
@@ -893,23 +618,11 @@ to: SmitDe21
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: SMI829490
-column: pfr_id
-to: SmitCh04
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: SOR419281
 column: pfr_id
 to: SoreXa01
 reason: Arkansas linebacker, 2026 in the combine data, which links this PFR ID. PFR has several pages of that name without seasons, so the matching can't decide (#57)
 evidence: https://www.pro-football-reference.com/players/S/SoreXa01.htm
-
-esb_id: SOW088536
-column: pfr_id
-to: SowaR.00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: SPR171074
 column: pfr_id
@@ -934,11 +647,6 @@ column: pfr_id
 to: StewJo02
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: STU617455
-column: pfr_id
-to: StupNa01
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
 esb_id: SWA385854
 column: pfr_id
@@ -969,21 +677,9 @@ to: 5618
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
-esb_id: UDO489451
-column: pfr_id
-to: UdohOl01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: UNG153679
 column: pfr_id
 to: UngaUa00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
-esb_id: WAG554943
-column: pfr_id
-to: WagnRi00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
@@ -1005,27 +701,11 @@ to: NA
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
-esb_id: WAT311042
-column: pfr_id
-to: WatsBe00
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: WEL350689
-column: pfr_id
-to: WellCh00
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: WHI144160
 column: pfr_id
 to: WhitCo05
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
-
-esb_id: WHI219302
-column: pfr_id
-to: WhitGr99
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: WHI315610
 column: pfr_id
@@ -1042,12 +722,6 @@ esb_id: WHI646826
 column: otc_id
 to: 11957
 reason: OverTheCap lists him (Western Carolina, Jaguars, Bills) with 57681 instead of his GSIS ID, so the join by gsis_id misses him (#57)
-
-esb_id: WIL000003
-column: pfr_id
-to: WillBr95
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: WIL000004
 column: pfr_id
@@ -1066,17 +740,6 @@ to: WillJo10
 reason: migrated from players_manual_overwrite.json, added in cb6a20e: fix(players): correct six PFR crosswalks
 evidence: https://github.com/nflverse/nflverse-players/commit/cb6a20e
 
-esb_id: WIL156757
-column: pfr_id
-to: WillBr02
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: WIL156886
-column: pfr_id
-to: WillBr04
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: WIL207540
 column: pfr_id
 to: WillDa14
@@ -1094,12 +757,6 @@ column: pfr_id
 to: WillJa24
 reason: Mississippi State linebacker, drafted by New Orleans in 1990 (round 6), 1990-1999. Namesakes of the same era block the automatic match (#57)
 evidence: https://www.pro-football-reference.com/players/W/WillJa24.htm
-
-esb_id: WIL343870
-column: pfr_id
-to: WillNi00
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: WIL385174
 column: pfr_id
@@ -1124,12 +781,6 @@ column: pfr_id
 to: WillNi01
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
-esb_id: WIL456782
-column: pfr_id
-to: WillNi02
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
-
 esb_id: WIL469697
 column: otc_id
 to: 8257
@@ -1140,12 +791,6 @@ column: pfr_id
 to: WilsMi21
 reason: migrated from players_manual_overwrite.json, added in cb6a20e: fix(players): correct six PFR crosswalks
 evidence: https://github.com/nflverse/nflverse-players/commit/cb6a20e
-
-esb_id: WRI708932
-column: pfr_id
-to: WrigTi01
-reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
-evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
 esb_id: YOU114746
 column: pfr_id
