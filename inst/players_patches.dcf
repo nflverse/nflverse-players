@@ -145,6 +145,12 @@ reason: T.J. Carter, Kentucky DE, born 1998-09-15. OTC lists him at 289 lb as an
 evidence: https://overthecap.com/player/t-j-carter/9392/
 
 esb_id: CAR748191
+column: pff_id
+to: 44081
+reason: T.J. Carter, Kentucky DE. OTC has this PFF ID in his row (9392), but with the gsis_id of the TCU CB. PFF lists 44081 as a 289 lb interior defensive lineman
+evidence: https://overthecap.com/player/t-j-carter/9392/
+
+esb_id: CAR748191
 column: pfr_id
 to: CartTJ01
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
