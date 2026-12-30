@@ -39,11 +39,6 @@ to: BartLa02
 reason: PFR has three pages for him (BartLa00, BartLa01, BartLa02), apparently for college, the combine and the NFL. BartLa02 is the NFL page (marked active); the combine data links BartLa01 (#57)
 evidence: https://www.pro-football-reference.com/players/B/BartLa02.htm
 
-esb_id: BEE063507
-column: otc_id
-to: 7453
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: BEN000000
 column: pfr_id
 to: BennMi01
@@ -482,11 +477,6 @@ to: LoveJo02
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: MAC270480
-column: otc_id
-to: 9027
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: MAT611169
 column: espn_id
 to: NA
@@ -791,11 +781,6 @@ evidence: https://www.pro-football-reference.com/players/W/WillKe00.htm
 esb_id: WIL456378
 column: pfr_id
 to: WillNi01
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: WIL469697
-column: otc_id
-to: 8257
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
 esb_id: WIL752823
