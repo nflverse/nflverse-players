@@ -57,6 +57,13 @@ to: BernJo00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: BOW669654
+column: birth_date
+from: 2003-01-13
+to: 2003-01-29
+reason: the NFL rosters have 2003-01-29 in 2025-2026. ESPN, Wikipedia and the Falcons roster of 2026 have 2003-01-29 (#40)
+evidence: https://static.clubs.nfl.com/image/upload/saints/gslcg28st7axxdxq6irc.pdf#page=11
+
 esb_id: BRA439938
 column: pfr_id
 to: BraiPa01
@@ -122,11 +129,25 @@ to: 2517
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
+esb_id: BUT505144
+column: birth_date
+from: 2000-05-05
+to: 2000-05-29
+reason: the NFL rosters have 2000-05-05 in 2022-2024, 2000-05-29 in 2025-2026. ESPN, Wikipedia and the 2026 NFL fact book have 2000-05-29 (#40)
+evidence: https://static.clubs.nfl.com/image/upload/saints/v7osb9amhz2za6ggkxkz.pdf#page=236
+
 esb_id: CAM230815
 column: pfr_id
 to: CampDJ01
 reason: migrated from players_manual_overwrite.json, added in 8547903: Add gsis<>pfr mappings for 23 players of the 2026 draft class
 evidence: https://github.com/nflverse/nflverse-players/commit/8547903
+
+esb_id: CAR606063
+column: birth_date
+from: 2004-01-02
+to: 2003-10-03
+reason: the NFL rosters have 2003-10-03 in 2025-2026. ESPN and Wikipedia have 2003-10-03, and he said so himself in a Giants press conference (#40)
+evidence: https://www.giants.com/news/quotes-8-18-coach-john-harbaugh-olb-abdul-carter-rb-najee-harris
 
 esb_id: CAR716520
 column: pfr_id
@@ -185,6 +206,13 @@ column: pfr_id
 to: CollJa20
 reason: PFR lists him as Javier Collins: defensive tackle, 2002-2003, traded from Dallas to Carolina in 2004. The NFL rosters have Javiar Collins (Northwestern, 2001-2004) (#57)
 evidence: https://www.pro-football-reference.com/players/C/CollJa20.htm
+
+esb_id: DAV056115
+column: birth_date
+from: 1999-09-19
+to: 1997-09-19
+reason: the NFL rosters have 1999-09-19 in 2022-2024 and 2026, 1997-09-19 in 2025. ESPN, Wikipedia, the 2025 Giants media guide and the 2026 NFL fact book have 1997-09-19 (#40)
+evidence: https://static.clubs.nfl.com/image/upload/saints/v7osb9amhz2za6ggkxkz.pdf#page=236
 
 esb_id: DAV164136
 column: pfr_id
@@ -340,6 +368,13 @@ to: IfeaIs20
 reason: PFR lists him as Israel Ifeanyi: USC defensive end, drafted by San Francisco in 1996 (round 2). The NFL rosters have Israel Ifeanyichukwu (USC) (#57)
 evidence: https://www.pro-football-reference.com/players/I/IfeaIs20.htm
 
+esb_id: INC485869
+column: birth_date
+from: 1999-02-01
+to: 1999-02-19
+reason: the NFL rosters have 1999-02-19 in 2023, 1999-02-01 in 2024-2026. ESPN, Wikipedia and the Broncos bio of 2023 have 1999-02-19 (#40)
+evidence: https://media.denverbroncos.com/wp-content/uploads/2023/12/231231_vs._LAC.pdf#page=72
+
 esb_id: ISM070576
 column: pfr_id
 to: IsmaRa00
@@ -464,6 +499,13 @@ to: JoneMi23
 reason: NC State defensive lineman, drafted by Phoenix in 1991 (round 2), 1991-1999. A namesake (Missouri linebacker, 1991-2002) blocks the automatic match (#57)
 evidence: https://www.pro-football-reference.com/players/J/JoneMi23.htm
 
+esb_id: JON715896
+column: birth_date
+from: 2003-06-03
+to: 2003-07-03
+reason: the NFL rosters have 2003-07-03 in 2025-2026. ESPN, Wikipedia and the Broncos bio have 2003-07-03 (#40)
+evidence: https://www.denverbroncos.com/team/players-roster/sai-vion-jones/
+
 esb_id: LAC692799
 column: pfr_id
 to: LacyCa01
@@ -475,6 +517,13 @@ column: pfr_id
 to: LefeJo00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: LEV452663
+column: birth_date
+from: 1997-11-11
+to: 1997-01-11
+reason: the NFL rosters have 1997-01-11 in 2020-2023, 1997-11-11 in 2024-2026. ESPN and Wikipedia have 1997-01-11, the Rice bio has January 11 (no year) (#40)
+evidence: https://riceowls.com/roster.aspx?rp_id=5030
 
 esb_id: LEV603343
 column: pfr_id
@@ -530,6 +579,13 @@ to: McGoCo00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: MIC482945
+column: birth_date
+from: 1993-04-06
+to: 1993-07-06
+reason: the NFL rosters have 1993-07-06 in 2016, 1993-04-06 in 2019-2022. ESPN, Wikipedia and the UMass bio have 1993-07-06 (#40)
+evidence: https://umassathletics.com/sports/football/roster/marken-michel/874
+
 esb_id: MOO465004
 column: pfr_id
 to: MoorMi20
@@ -577,6 +633,13 @@ column: espn_id
 to: 2961162
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
+
+esb_id: RAV411916
+column: birth_date
+from: 2000-05-07
+to: 2000-07-07
+reason: the NFL rosters have 2000-07-07 in 2024, 2000-05-07 in 2025-2026. ESPN, Wikipedia and the Titans bio have 2000-07-07 (#40)
+evidence: https://static.clubs.nfl.com/image/upload/titans/ztclkvysvsbgvomm1t7w#page=110
 
 esb_id: RIC389324
 column: pfr_id
@@ -626,6 +689,13 @@ to: 2002-11-23
 reason: the NFL rosters have 2001-11-23 in 2025 and 2002-11-23 in 2026, basis takes the most common date of all roster rows and the 1:1 tie goes to the older date. Wikipedia, Wikidata and ESPN have 2002-11-23 (#40)
 evidence: https://github.com/nflverse/nflverse-rosters/issues/103
 
+esb_id: SIL605330
+column: birth_date
+from: 1995-05-29
+to: 1996-05-29
+reason: the NFL rosters have 1996-05-29 in 2019-2023, 1995-05-29 in 2024-2026. ESPN, Wikipedia and the Buccaneers' 2026 player bios have 1996-05-29 (#40)
+evidence: https://static.clubs.nfl.com/image/upload/buccaneers/qxny90xtqyeaakilziol#page=189
+
 esb_id: SIM678924
 column: pfr_id
 to: SimsDa01
@@ -673,6 +743,13 @@ column: pfr_id
 to: SpriMa20
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: STE027134
+column: birth_date
+from: 2002-10-01
+to: 2002-10-21
+reason: the NFL rosters have 2002-10-01 in 2024, 2002-10-21 in 2025-2026. ESPN, Wikipedia and the Ball State signing day notes have 2002-10-21 (#40)
+evidence: https://ballstatesports.com/documents/download/2021/2/3/21fb_signing_day_Feb.pdf#page=4
 
 esb_id: STE759759
 column: pfr_id
@@ -738,6 +815,13 @@ column: espn_id
 to: NA
 reason: migrated from players_manual_overwrite.json, added in 149e185: Fix Mike Washington and David Bailey (2026 editions) and clean manual ids
 evidence: https://github.com/nflverse/nflverse-players/commit/149e185
+
+esb_id: WAS724960
+column: birth_date
+from: 1996-07-26
+to: 1997-07-26
+reason: the NFL rosters have 1997-07-26 in 2020-2023, 1996-07-26 in 2024-2025. ESPN, Wikipedia and the Wake Forest bio have 1997-07-26 (#40)
+evidence: https://godeacs.com/roster.aspx?rp_id=5022
 
 esb_id: WAS778332
 column: pfr_id
