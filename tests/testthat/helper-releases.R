@@ -162,6 +162,7 @@ build_components <- function() {
     ),
     otc = tibble::tibble(
       gsis_id = character(),
+      gsis_it_id = character(),
       pff_id = character(),
       otc_id = character()
     ),

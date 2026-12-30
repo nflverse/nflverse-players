@@ -50,6 +50,8 @@ order:
    Players without `gsis_id` (mostly rookies in the offseason) get their
    `esb_id` as placeholder `gsis_id`. OTC, PFF, draft, and NGS data are joined
    by IDs they already share with basis (`gsis_id`, `pff_id`, `esb_id`, ...).
+   OTC rows without `gsis_id` are joined by `nfl_id` if no other OTC row has
+   the same `nfl_id` or `pff_id`.
 3. **Mappings.** PFR and ESPN don't know NFL IDs. Their IDs are matched to
    basis players by name and other variables (see below). This step runs
    after basis, so new players can be matched on the same day.
