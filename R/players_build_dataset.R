@@ -215,9 +215,10 @@ players_build_dataset <- function(
 .otc_prepare <- function(otc, ngs) {
   by_gsis_id <- otc |>
     dplyr::filter(!is.na(gsis_id)) |>
-    # otc has some duplicates IDs. We have to remove them here, but keep rows
-    # without pff_id (remove_duplicated() would drop them)
+    # otc has some duplicates IDs. We have to remove them here
     remove_duplicated("gsis_id") |>
+    # remove_duplicated() would drop rows without pff_id. A row that shares its
+    # pff_id with a row without gsis_id is kept, by_nfl_id drops the other one.
     dplyr::filter(is.na(pff_id) | dplyr::n() == 1, .by = pff_id)
 
   by_nfl_id <- otc |>
