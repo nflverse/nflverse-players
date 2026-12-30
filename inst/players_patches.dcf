@@ -39,11 +39,6 @@ to: BartLa02
 reason: PFR has three pages for him (BartLa00, BartLa01, BartLa02), apparently for college, the combine and the NFL. BartLa02 is the NFL page (marked active); the combine data links BartLa01 (#57)
 evidence: https://www.pro-football-reference.com/players/B/BartLa02.htm
 
-esb_id: BEE063507
-column: otc_id
-to: 7453
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: BEN000000
 column: pfr_id
 to: BennMi01
@@ -160,10 +155,28 @@ to: CartMi03
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
 esb_id: CAR748191
+column: otc_id
+to: 9392
+reason: T.J. Carter, Kentucky DE, born 1998-09-15. OTC lists him at 289 lb as an interior defensive lineman
+evidence: https://overthecap.com/player/t-j-carter/9392/
+
+esb_id: CAR748191
+column: pff_id
+to: 44081
+reason: T.J. Carter, Kentucky DE. OTC has this PFF ID in his row (9392), but with the gsis_id of the TCU CB. PFF lists 44081 as a 289 lb interior defensive lineman
+evidence: https://overthecap.com/player/t-j-carter/9392/
+
+esb_id: CAR748191
 column: pfr_id
 to: CartTJ01
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
+
+esb_id: CAR748215
+column: otc_id
+to: 10608
+reason: T.J. Carter, TCU CB, born 1999-04-03. OTC 9392 belongs to the Kentucky lineman
+evidence: https://overthecap.com/player/tj-carter/10608/
 
 esb_id: CAR748215
 column: pff_id
@@ -218,6 +231,12 @@ column: pfr_id
 to: DietEv00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
+
+esb_id: DUN101336
+column: otc_id
+to: 4416
+reason: Quinton Dunbar, Florida CB, born 1992-07-22. OTC has two profiles of him and gives his gsis_id to 4418, which has no earnings. His contracts are on 4416
+evidence: https://overthecap.com/player/quinton-dunbar/4416/
 
 esb_id: EDW329231
 column: pfr_id
@@ -531,11 +550,6 @@ to: LoveJo02
 reason: migrated from players_manual_overwrite.json, added in caea1c2: Add PFR IDs of players found through snap counts
 evidence: https://github.com/nflverse/nflverse-players/commit/caea1c2
 
-esb_id: MAC270480
-column: otc_id
-to: 9027
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
 esb_id: MAT611169
 column: espn_id
 to: NA
@@ -700,6 +714,24 @@ to: SmitDe21
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: SMI202710
+column: otc_id
+to: 3885
+reason: Devin Smith, Ohio State WR, born 1992-03-03, drafted by the Jets in 2015 with pick 37
+evidence: https://overthecap.com/player/devin-smith/3885/
+
+esb_id: SMI203580
+column: otc_id
+to: 2779
+reason: Devin Smith, Wisconsin DB, born 1990-08-08. OTC lists him at 186 lb as a Steelers CB
+evidence: https://overthecap.com/player/devin-smith/2779/
+
+esb_id: SMI697570
+column: otc_id
+to: 4821
+reason: Ryan Smith, North Carolina Central CB, born 1993-09-07, drafted by the Buccaneers in 2016 with pick 108. OTC gives his gsis_id to 3756 and 7647 instead
+evidence: https://overthecap.com/player/ryan-smith/4821/
+
 esb_id: SOR419281
 column: pfr_id
 to: SoreXa01
@@ -797,6 +829,12 @@ to: NA
 reason: migrated from players_manual_overwrite.json, added in c70e897: add manual espn IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/c70e897
 
+esb_id: WAT440555
+column: otc_id
+to: 8066
+reason: Josh Watson, Colorado State LB, born 1996-05-20. OTC 4228 is a Clemson lineman born 1990-02-05
+evidence: https://overthecap.com/player/josh-watson/8066/
+
 esb_id: WHI144160
 column: pfr_id
 to: WhitCo05
@@ -875,11 +913,6 @@ evidence: https://www.pro-football-reference.com/players/W/WillKe00.htm
 esb_id: WIL456378
 column: pfr_id
 to: WillNi01
-reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
-
-esb_id: WIL469697
-column: otc_id
-to: 8257
 reason: migrated from players_manual_overwrite.json (bulk import from dynastyprocess, see data-raw/initial_manual_overwrite.R)
 
 esb_id: WIL752823
