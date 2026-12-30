@@ -204,6 +204,12 @@ to: DietEv00
 reason: migrated from players_manual_overwrite.json, added in 6e214e8: incoporate Anthony Reinhard's IDs
 evidence: https://github.com/nflverse/nflverse-players/commit/6e214e8
 
+esb_id: DUN101336
+column: otc_id
+to: 4416
+reason: Quinton Dunbar, Florida CB, born 1992-07-22. OTC has two profiles of him and gives his gsis_id to 4418, which has no earnings. His contracts are on 4416
+evidence: https://overthecap.com/player/quinton-dunbar/4416/
+
 esb_id: EDW329231
 column: pfr_id
 to: EdwaDo01
@@ -649,6 +655,12 @@ column: otc_id
 to: 2779
 reason: Devin Smith, Wisconsin DB, born 1990-08-08. OTC lists him at 186 lb as a Steelers CB
 evidence: https://overthecap.com/player/devin-smith/2779/
+
+esb_id: SMI697570
+column: otc_id
+to: 4821
+reason: Ryan Smith, North Carolina Central CB, born 1993-09-07, drafted by the Buccaneers in 2016 with pick 108. OTC gives his gsis_id to 3756 and 7647 instead
+evidence: https://overthecap.com/player/ryan-smith/4821/
 
 esb_id: SOR419281
 column: pfr_id
