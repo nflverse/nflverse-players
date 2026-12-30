@@ -9,7 +9,8 @@
 #'  \item{PFR data, adding `pfr_id` (joined by `esb_id`, or `gsis_id` for
 #'  players without `esb_id`)}
 #'  \item{ESPN data, adding `espn_id` (joined like PFR data)}
-#'  \item{OTC data, adding overthecap player IDs (`otc_id`) and `pff_id`}
+#'  \item{OTC data, adding overthecap player IDs (`otc_id`) and `pff_id`
+#'  (joined by `gsis_id`, or `nfl_id` if OTC has no `gsis_id`)}
 #'  \item{PFF data, adding `pff_position` and `pff_status`}
 #'  \item{Draft data, joined by `esb_id` (2008+ drafts) or `pfr_id` (older
 #'  drafts)}
@@ -53,16 +54,13 @@ players_build_dataset <- function(
   espn <- players_download("espn") |>
     .mapping_ids(basis, "espn_id")
 
-  otc <- players_download("otc") |>
-    dplyr::filter(!is.na(gsis_id)) |>
-    # otc has some duplicates IDs. We have to remove them here
-    remove_duplicated("gsis_id") |>
-    remove_duplicated("pff_id")
-
   draft <- players_download("draft") |>
     .draft_prepare()
 
   ngs <- players_download("ngs")
+
+  otc <- players_download("otc") |>
+    .otc_prepare(ngs)
 
   players_no_overwrites <- basis |>
     dplyr::mutate(key = .player_key(basis)) |>
@@ -209,4 +207,32 @@ players_build_dataset <- function(
     dplyr::distinct(gsis_id, .keep_all = TRUE)
 
   dplyr::left_join(players, matched, by = "gsis_id")
+}
+
+# OTC rows with the gsis_id to join them by. Rows without gsis_id get it through
+# the nfl_id (gsis_it_id in OTC data), but only if no other row has the same
+# IDs: OTC sometimes gives the IDs of a player to a namesake as well.
+.otc_prepare <- function(otc, ngs) {
+  by_gsis_id <- otc |>
+    dplyr::filter(!is.na(gsis_id)) |>
+    # otc has some duplicates IDs. We have to remove them here, but keep rows
+    # without pff_id (remove_duplicated() would drop them)
+    remove_duplicated("gsis_id") |>
+    dplyr::filter(is.na(pff_id) | dplyr::n() == 1, .by = pff_id)
+
+  by_nfl_id <- otc |>
+    dplyr::filter(dplyr::n() == 1, .by = gsis_it_id) |>
+    dplyr::filter(is.na(pff_id) | dplyr::n() == 1, .by = pff_id) |>
+    dplyr::filter(is.na(gsis_id)) |>
+    dplyr::select(-gsis_id) |>
+    dplyr::inner_join(
+      ngs |>
+        remove_duplicated("nfl_id") |>
+        dplyr::select(gsis_id, gsis_it_id = nfl_id),
+      by = "gsis_it_id",
+      na_matches = "never"
+    ) |>
+    dplyr::filter(!gsis_id %in% otc$gsis_id)
+
+  dplyr::bind_rows(by_gsis_id, by_nfl_id)
 }

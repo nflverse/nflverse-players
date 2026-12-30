@@ -87,6 +87,28 @@ test_that("players_build_dataset() releases patched values with matching draft d
   expect_true(file.exists(file.path(dir, "players", "players.rds")))
 })
 
+test_that("players_build_dataset() keeps OTC rows without gsis_id or pff_id", {
+  components <- build_components()
+  components$ngs <- dplyr::bind_rows(
+    components$ngs,
+    tibble::tibble(gsis_id = "ANT103822", nfl_id = "40002")
+  )
+  # rows 2 and 3 share an nfl_id, so row 3 must not be linked
+  components$otc <- tibble::tibble(
+    otc_id = c("1", "2", "3"),
+    gsis_id = c(NA, "ANT103822", NA),
+    gsis_it_id = c("40001", "40002", "40002"),
+    pff_id = c("11", NA, "12")
+  )
+  local_release_env(components, patches = new_patches())
+
+  out <- suppressMessages(players_build_dataset(check = FALSE))
+
+  expect_equal(out$gsis_id, c("00-0000384", "ANT103822"))
+  expect_equal(out$otc_id, c("1", "2"))
+  expect_equal(out$pff_id, c("11", NA))
+})
+
 test_that("players_build_dataset() releases no attributes of checks and patches", {
   components <- build_components()
   components$full <- components$basis
