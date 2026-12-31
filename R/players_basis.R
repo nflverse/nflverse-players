@@ -40,6 +40,7 @@ players_basis_release <- function(
   }
 
   basis <- .basis_summarise(roster, ngs_ids = ngs_ids)
+  .report_birth_date_conflicts(roster, basis, ngs_ids = ngs_ids)
 
   # Don't release a basis that lost players or lists players twice (#25)
   players_check(basis, old = .released_for_check("basis")) |>
@@ -120,6 +121,120 @@ players_basis_release <- function(
       dplyr::across(c(esb_id, smart_id), \(x) dplyr::na_if(x, ""))
     ) |>
     dplyr::arrange(dplyr::desc(last_season), gsis_id)
+}
+
+# Lists players with more than one birth date in the rosters in the summary of
+# the workflow run, and in a dry run also in the reports directory. It's only
+# information, so a problem here must not stop the release.
+.report_birth_date_conflicts <- function(roster, basis, ngs_ids = NULL) {
+  tryCatch(
+    {
+      conflicts <- .birth_date_conflicts(roster, basis, ngs_ids = ngs_ids)
+      cli::cli_alert_info(
+        "{nrow(conflicts)} player{?s} {?has/have} more than one birth date in \\
+        the rosters, {sum(is.na(conflicts$patch))} without a patch."
+      )
+      dir <- .dry_run_dir()
+      if (!is.null(dir)) {
+        out_dir <- .ensure_dir(file.path(dir, "reports"))
+        path <- file.path(out_dir, "birth_date_conflicts.csv")
+        utils::write.csv(conflicts, path, row.names = FALSE, na = "")
+      }
+      summary_file <- Sys.getenv("GITHUB_STEP_SUMMARY", "")
+      if (summary_file != "" && nrow(conflicts) > 0) {
+        cat(
+          .birth_date_conflicts_markdown(conflicts),
+          file = summary_file,
+          sep = "\n",
+          append = TRUE
+        )
+      }
+    },
+    error = function(e) {
+      cli::cli_alert_warning(
+        "Couldn't list conflicting birth dates. Error: {conditionMessage(e)}"
+      )
+    }
+  )
+  invisible()
+}
+
+# The basis uses the most common date of all roster rows (a player can have
+# several rows per season), so new rows can change it, above all after a tie.
+.birth_date_conflicts <- function(
+  roster,
+  basis,
+  ngs_ids = NULL,
+  patches = players_patches()
+) {
+  dates <- roster |>
+    dplyr::mutate(
+      gsis_id = .basis_resolve_gsis(
+        player_gsis_id,
+        player_esb_id,
+        season,
+        ngs_ids = ngs_ids
+      )
+    ) |>
+    dplyr::filter(!is.na(gsis_id), !is.na(player_birth_date)) |>
+    dplyr::summarise(
+      n = dplyr::n(),
+      seasons = paste(sort(unique(season)), collapse = ", "),
+      .by = c(gsis_id, player_birth_date)
+    ) |>
+    dplyr::filter(dplyr::n() > 1, .by = gsis_id) |>
+    dplyr::arrange(player_birth_date) |>
+    dplyr::summarise(
+      # 0 avoids a warning if there are no conflicts
+      tie = sum(n == max(n, 0)) > 1,
+      roster_dates = paste0(
+        player_birth_date,
+        " (",
+        n,
+        "x: ",
+        seasons,
+        ")",
+        collapse = "; "
+      ),
+      .by = gsis_id
+    )
+
+  results <- basis |>
+    .apply_patches(patches[patches$column == "birth_date", ]) |>
+    attr("players_patch_results")
+  basis |>
+    dplyr::mutate(
+      patch = paste0(results$to, " (", results$status, ")")[
+        match(.player_key(basis), results$key)
+      ]
+    ) |>
+    dplyr::select(gsis_id, esb_id, display_name, birth_date, patch) |>
+    dplyr::inner_join(dates, by = "gsis_id") |>
+    # players without a patch first, they may need one
+    dplyr::arrange(!is.na(patch), dplyr::desc(tie), gsis_id)
+}
+
+.birth_date_conflicts_markdown <- function(conflicts) {
+  cell <- function(x) .md_escape(dplyr::coalesce(x, ""))
+  c(
+    "### Players with more than one birth date in the rosters",
+    "",
+    "The basis has the most common date of all roster rows, before patches.",
+    "",
+    "| gsis_id | esb_id | Player | Basis | Patch | Tie | Dates (rows: seasons) |",
+    "|---|---|---|---|---|---|---|",
+    sprintf(
+      "| %s | %s | %s | %s | %s | %s | %s |",
+      conflicts$gsis_id,
+      cell(conflicts$esb_id),
+      cell(conflicts$display_name),
+      conflicts$birth_date,
+      cell(conflicts$patch),
+      ifelse(conflicts$tie, "yes", ""),
+      conflicts$roster_dates
+    ),
+    ""
+  )
 }
 
 # Fill missing gsis IDs. If the same esb_id has a gsis_id in any season, that

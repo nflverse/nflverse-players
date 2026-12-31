@@ -212,3 +212,77 @@ test_that("players_basis_release() releases nothing without the released basis",
   )
   expect_false(dir.exists(file.path(dir, "players_components")))
 })
+
+test_that("players_basis_release() lists players with several birth dates", {
+  roster <- dplyr::bind_rows(
+    # a tie: two rows in 2020
+    new_raw_roster(player_display_name = "John|Doe"),
+    new_raw_roster(player_display_name = "John|Doe", team_abbreviation = "NYG"),
+    new_raw_roster(season = 2021:2022, player_birth_date = "1991-05-05"),
+    # not a tie, and one season without gsis_id
+    new_raw_roster(
+      season = 2018:2020,
+      player_gsis_id = c(NA, "00-0000002", "00-0000002"),
+      player_esb_id = "DOE000002",
+      player_birth_date = c("1992-02-03", "1992-02-02", "1992-02-02")
+    ),
+    # one date, and one season without
+    new_raw_roster(
+      season = 2018:2019,
+      player_gsis_id = "00-0000003",
+      player_esb_id = "DOE000003",
+      player_birth_date = c(NA, "1993-03-03")
+    )
+  )
+  dir <- local_release_env(
+    list(basis = .basis_summarise(roster)),
+    patches = new_patches(
+      esb_id = "DOE000001",
+      column = "birth_date",
+      from = "1990-05-05",
+      to = "1991-05-05"
+    )
+  )
+  path <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(roster, path)
+  local_mocked_bindings(.basis_download_raw_roster = function(...) path)
+  summary_file <- withr::local_tempfile()
+  withr::local_envvar(GITHUB_STEP_SUMMARY = summary_file)
+
+  suppressMessages(players_basis_release(supplement_rosters = FALSE))
+
+  conflicts <- utils::read.csv(
+    file.path(dir, "reports", "birth_date_conflicts.csv")
+  )
+  expect_equal(conflicts$esb_id, c("DOE000002", "DOE000001"))
+  expect_equal(conflicts$birth_date, c("1992-02-02", "1990-05-05"))
+  expect_equal(conflicts$patch, c("", "1991-05-05 (applied)"))
+  expect_equal(conflicts$tie, c(FALSE, TRUE))
+  expect_equal(
+    conflicts$roster_dates,
+    c(
+      "1992-02-02 (2x: 2019, 2020); 1992-02-03 (1x: 2018)",
+      "1990-05-05 (2x: 2020); 1991-05-05 (2x: 2021, 2022)"
+    )
+  )
+  expect_equal(sum(grepl("^\\| 00-", readLines(summary_file))), 2)
+})
+
+test_that("players_basis_release() releases without the list if it fails", {
+  roster <- new_raw_roster()
+  dir <- local_release_env(list(basis = .basis_summarise(roster)))
+  path <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(roster, path)
+  local_mocked_bindings(
+    .basis_download_raw_roster = function(...) path,
+    .birth_date_conflicts = function(...) stop("broken")
+  )
+
+  suppressMessages(expect_message(
+    players_basis_release(supplement_rosters = FALSE),
+    "broken"
+  ))
+
+  saved <- read_dry_run(dir, "players_components", "players_basis")
+  expect_equal(saved$gsis_id, "00-0000001")
+})

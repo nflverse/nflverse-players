@@ -328,6 +328,13 @@ to: 8946
 reason: Tyler Davis, Georgia Tech TE, born 1997-04-02, drafted by the Jaguars in 2020 with pick 206. OTC also gives his gsis_id to 4692, a WR from Missouri Valley
 evidence: https://overthecap.com/player/tyler-davis/8946/
 
+esb_id: DEX634187
+column: birth_date
+from: 2001-10-05
+to: 2000-10-05
+reason: the raw rosters have 2001 in 2023 and 2024 and 2000 in 2025 and 2026. The Bears' 2025 media guide, the Falcons' roster of December 2026 and ESPN have 2000-10-05. The Bears' 2024 media guide, PFR and Wikipedia have 2001-10-05 (#66)
+evidence: https://static.www.nfl.com/league/apps/league-site/media-guides/2025/CHI.pdf#page=184
+
 esb_id: DIE682921
 column: pfr_id
 to: DietEv00
