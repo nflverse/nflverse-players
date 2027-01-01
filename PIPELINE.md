@@ -124,6 +124,10 @@ automatic source provides (a bulk import, without reasons). Both are read by
   patch would make it look obsolete, and the data check builds from the
   released basis.
 
+The basis uses the most common birth date of a player's roster rows. The
+summary of the basis job lists all players with more than one date, so that
+they can be checked and patched.
+
 Every patch has a result: applied, obsolete (the data has the value without
 the patch, so it can be deleted; never for ID removals), not fitting (another
 value doesn't have its `from` value anymore), or unknown key. The checks
