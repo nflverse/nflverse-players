@@ -54,6 +54,7 @@ utils::globalVariables(
     "last_season",
     "latest_season",
     "latest_team",
+    "lead",
     "method",
     "method_fresh",
     "method_previous",

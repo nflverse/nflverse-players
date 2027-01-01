@@ -151,9 +151,15 @@ players_basis_release <- function(
       }
     },
     error = function(e) {
-      cli::cli_alert_warning(
-        "Couldn't list conflicting birth dates. Error: {conditionMessage(e)}"
+      msg <- paste(
+        "Couldn't list conflicting birth dates. Error:",
+        conditionMessage(e)
       )
+      cli::cli_alert_warning("{msg}")
+      if (Sys.getenv("GITHUB_ACTIONS") == "true") {
+        # an annotation has to be a single line
+        cat("::warning::", gsub("\\s+", " ", msg), "\n", sep = "")
+      }
     }
   )
   invisible()
@@ -185,8 +191,9 @@ players_basis_release <- function(
     dplyr::filter(dplyr::n() > 1, .by = gsis_id) |>
     dplyr::arrange(player_birth_date) |>
     dplyr::summarise(
-      # 0 avoids a warning if there are no conflicts
-      tie = sum(n == max(n, 0)) > 1,
+      # rows that the most common date is ahead of the second
+      lead = -diff(sort(n, decreasing = TRUE)[1:2]),
+      tie = lead == 0,
       roster_dates = paste0(
         player_birth_date,
         " (",
@@ -210,8 +217,10 @@ players_basis_release <- function(
     ) |>
     dplyr::select(gsis_id, esb_id, display_name, birth_date, patch) |>
     dplyr::inner_join(dates, by = "gsis_id") |>
-    # players without a patch first, they may need one
-    dplyr::arrange(!is.na(patch), dplyr::desc(tie), gsis_id)
+    # players without a patch first, they may need one, and the closest counts
+    # first, as they can change the most easily
+    dplyr::arrange(!is.na(patch), lead, gsis_id) |>
+    dplyr::select(-lead)
 }
 
 .birth_date_conflicts_markdown <- function(conflicts) {

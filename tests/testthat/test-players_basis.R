@@ -216,19 +216,47 @@ test_that("players_basis_release() releases nothing without the released basis",
 test_that("players_basis_release() lists players with several birth dates", {
   roster <- dplyr::bind_rows(
     # a tie: two rows in 2020
-    new_raw_roster(player_display_name = "John|Doe"),
-    new_raw_roster(player_display_name = "John|Doe", team_abbreviation = "NYG"),
-    new_raw_roster(season = 2021:2022, player_birth_date = "1991-05-05"),
-    # not a tie, and one season without gsis_id
+    new_raw_roster(),
+    new_raw_roster(team_abbreviation = "NYG"),
+    new_raw_roster(
+      season = 2021:2022,
+      player_display_name = "John|Doe",
+      player_birth_date = "1991-05-05"
+    ),
+    # three rows to one, and one season without gsis_id
+    new_raw_roster(
+      season = 2018:2021,
+      player_id = "00000000-0000-0000-0000-000000000002",
+      player_gsis_id = c(NA, rep("00-0000002", 3)),
+      player_esb_id = "DOE000002",
+      player_birth_date = c("1992-02-03", rep("1992-02-02", 3))
+    ),
+    # two rows to one
     new_raw_roster(
       season = 2018:2020,
-      player_gsis_id = c(NA, "00-0000002", "00-0000002"),
-      player_esb_id = "DOE000002",
-      player_birth_date = c("1992-02-03", "1992-02-02", "1992-02-02")
+      player_id = "00000000-0000-0000-0000-000000000004",
+      player_gsis_id = "00-0000004",
+      player_esb_id = "DOE000004",
+      player_birth_date = c("1994-04-04", "1994-04-04", "1994-04-05")
+    ),
+    # a tie of two of three dates, without a patch
+    new_raw_roster(
+      season = 2018:2022,
+      player_id = "00000000-0000-0000-0000-000000000005",
+      player_gsis_id = "00-0000005",
+      player_esb_id = "DOE000005",
+      player_birth_date = c(
+        "1995-05-05",
+        "1995-05-05",
+        "1995-05-06",
+        "1995-05-07",
+        "1995-05-07"
+      )
     ),
     # one date, and one season without
     new_raw_roster(
       season = 2018:2019,
+      player_id = "00000000-0000-0000-0000-000000000003",
       player_gsis_id = "00-0000003",
       player_esb_id = "DOE000003",
       player_birth_date = c(NA, "1993-03-03")
@@ -254,18 +282,32 @@ test_that("players_basis_release() lists players with several birth dates", {
   conflicts <- utils::read.csv(
     file.path(dir, "reports", "birth_date_conflicts.csv")
   )
-  expect_equal(conflicts$esb_id, c("DOE000002", "DOE000001"))
-  expect_equal(conflicts$birth_date, c("1992-02-02", "1990-05-05"))
-  expect_equal(conflicts$patch, c("", "1991-05-05 (applied)"))
-  expect_equal(conflicts$tie, c(FALSE, TRUE))
+  # without a patch first, then the closest counts first
+  expect_equal(
+    conflicts$esb_id,
+    c("DOE000005", "DOE000004", "DOE000002", "DOE000001")
+  )
+  expect_equal(
+    conflicts$birth_date,
+    c("1995-05-05", "1994-04-04", "1992-02-02", "1990-05-05")
+  )
+  expect_equal(conflicts$patch, c("", "", "", "1991-05-05 (applied)"))
+  expect_equal(conflicts$tie, c(TRUE, FALSE, FALSE, TRUE))
   expect_equal(
     conflicts$roster_dates,
     c(
-      "1992-02-02 (2x: 2019, 2020); 1992-02-03 (1x: 2018)",
+      paste0(
+        "1995-05-05 (2x: 2018, 2019); 1995-05-06 (1x: 2020); ",
+        "1995-05-07 (2x: 2021, 2022)"
+      ),
+      "1994-04-04 (2x: 2018, 2019); 1994-04-05 (1x: 2020)",
+      "1992-02-02 (3x: 2019, 2020, 2021); 1992-02-03 (1x: 2018)",
       "1990-05-05 (2x: 2020); 1991-05-05 (2x: 2021, 2022)"
     )
   )
-  expect_equal(sum(grepl("^\\| 00-", readLines(summary_file))), 2)
+  summary <- readLines(summary_file)
+  expect_equal(sum(grepl("^\\| 00-", summary)), 4)
+  expect_match(summary, "John\\|Doe", fixed = TRUE, all = FALSE)
 })
 
 test_that("players_basis_release() releases without the list if it fails", {
@@ -275,13 +317,15 @@ test_that("players_basis_release() releases without the list if it fails", {
   saveRDS(roster, path)
   local_mocked_bindings(
     .basis_download_raw_roster = function(...) path,
-    .birth_date_conflicts = function(...) stop("broken")
+    .birth_date_conflicts = function(...) stop("broken\nlist")
   )
+  withr::local_envvar(GITHUB_ACTIONS = "true")
 
-  suppressMessages(expect_message(
+  output <- capture.output(suppressMessages(expect_message(
     players_basis_release(supplement_rosters = FALSE),
     "broken"
-  ))
+  )))
+  expect_match(output, "^::warning::.*broken list$", all = FALSE)
 
   saved <- read_dry_run(dir, "players_components", "players_basis")
   expect_equal(saved$gsis_id, "00-0000001")
