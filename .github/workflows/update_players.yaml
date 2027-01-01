@@ -183,7 +183,7 @@ jobs:
           PLAYERS_PFR_BASE: ${{ secrets.PLAYERS_PFR_BASE }}
           PLAYERS_OTC_PLAYERID_ENDPOINT: ${{ secrets.PLAYERS_OTC_PLAYERID_ENDPOINT }}
           PLAYERS_OTC_API_KEY: ${{ secrets.PLAYERS_OTC_API_KEY }}
-          SCRAPEOPS_API_KEY: ${{ secrets.PLAYERS_SCRAPEOPS_API_KEY }}
+          SCRAPEOPS_API_KEY: ${{ secrets.NFLVERSE_SCRAPEOPS_API_KEY }}
 
   # PFR and ESPN mappings are matched against the basis data. They have to
   # run after the basis job, otherwise they use yesterday's basis and new
@@ -234,7 +234,7 @@ jobs:
           PLAYERS_PFR_BASE: ${{ secrets.PLAYERS_PFR_BASE }}
           PLAYERS_OTC_PLAYERID_ENDPOINT: ${{ secrets.PLAYERS_OTC_PLAYERID_ENDPOINT }}
           PLAYERS_OTC_API_KEY: ${{ secrets.PLAYERS_OTC_API_KEY }}
-          SCRAPEOPS_API_KEY: ${{ secrets.PLAYERS_SCRAPEOPS_API_KEY }}
+          SCRAPEOPS_API_KEY: ${{ secrets.NFLVERSE_SCRAPEOPS_API_KEY }}
 
   build_dataset:
     needs: [update_components, update_mappings]
